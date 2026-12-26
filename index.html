@@ -57,7 +57,7 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 .strip i.vor{opacity:.3}
 .ticks{display:flex;justify-content:space-between;margin:0 12px;color:var(--mute);font-size:.6875rem;font-variant-numeric:tabular-nums}
 .ticks span{width:0;display:flex;justify-content:center}
-.rot{color:var(--warn)}
+.rot{color:var(--warn);font-weight:600}
 .w3 .quelle{margin:2px 0 0}
 .quelle{margin:6px 0 0;color:var(--mute);font-size:.8125rem}
 .w2{grid-column:span 2} .w3{grid-column:1/-1}
@@ -104,7 +104,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
       <li>Regen auf halber Höhe: bis 20 Punkte Abzug</li>
     </ul>
     <p>Der Schneezustand ist geschätzt, nicht gemeldet. Grundlage sind Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee am Berg und im Tal. Von gut nach schlecht: pulvrig, griffig, weich, hart oder eisig, sulzig, nass.</p>
-    <p><b>Piste oder daneben?</b> Ab Lawinenstufe 3 oder bei unbekannter Stufe rät die App immer zur Piste. Sonst zählt, ob daneben genug frischer, nicht angefrorener Schnee liegt. Gesichert sind nur geöffnete Pisten und Skirouten, auch direkt am Pistenrand nicht mehr. Die App ersetzt keinen Lawinenbericht und keine eigene Beurteilung vor Ort.</p>
+    <p><b>Piste oder daneben?</b> Gemeint ist nur der Streifen direkt am Pistenrand. Bewertet wird allein der Schnee: Ist er frisch und tief genug oder angefroren, nass oder verblasen? Die Lawinenstufe steht als Info dabei und fließt nicht ein. Gesichert sind nur geöffnete Pisten und Skirouten, der Rand in der Regel nicht.</p>
     <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Fahrzeiten sind Mittelwerte für samstags früh, bei Stau oder Schnee dauert es länger.</p>
   </details>
   <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
@@ -231,22 +231,19 @@ const ZTEXT = {hart:'hart, teils eisig', nass:'nass vom Regen'};
 const zt = x => ZTEXT[x]||x;
 const schneeText = r => r.oben===r.unten ? 'überall '+zt(r.oben) : 'oben '+zt(r.oben)+', unten '+zt(r.unten);
 const STUFE = ['','gering','mäßig','erheblich','groß','sehr groß'];
-/* Piste oder daneben? lw = {n: Stufe, heute: true wenn nur die Stufe vom Vortag bekannt ist} alt: true wenn es eine ältere Stufe ist, oder null; decke = Schneedecke in cm */
-function daneben(r, lw, decke){
-  const L = lw ? 'Lawinenstufe '+lw.n+' ('+STUFE[lw.n]+')'+(lw.heute?' laut heutigem Bericht':'') : '';
-  const p = g => ({gut:0, kurz:'Auf der Piste bleiben', grund:g});
-  if(lw && lw.n>=3 && !lw.alt) return p(L+', neben der Piste zu gefährlich');
-  if(r.oben==='hart' || r.oben==='erst hart, dann sulzig') return p('Schnee daneben ist angefroren');
-  if(r.oben!=='pulvrig' && r.oben!=='griffig') return p('Schnee daneben ist schwer und nass');
+/* Lohnt sich der Schnee direkt am Pistenrand? Bewertet nur den Schnee, die Lawinenstufe steht als Info daneben. decke = Schneedecke in cm */
+function daneben(r, decke){
+  const p = g => ({gut:0, kurz:'Lieber auf der Piste', grund:g});
+  if(r.oben==='hart' || r.oben==='erst hart, dann sulzig') return p('der Schnee daneben ist angefroren');
+  if(r.oben!=='pulvrig' && r.oben!=='griffig') return p('der Schnee daneben ist schwer und nass');
   if(r.neu<10) return p('daneben liegt zu wenig frischer Schnee');
   if(decke!==null && decke<40) return p('daneben zu dünne Schneedecke, Steine möglich');
   if(r.gust>=60) return p('der Wind hat den Schnee daneben verblasen');
-  const n='rund '+Math.round(r.neu/5)*5+' cm frischer Pulverschnee';
-  if(!lw) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber die Lawinenstufe ist nicht bekannt. Erst den Bericht prüfen'};
-  if(lw.alt && lw.n>=3) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber zuletzt '+L+'. Der Bericht für den Tag kommt am Vorabend'};
-  return !lw.alt ? {gut:1, kurz:'Daneben kann es sich lohnen', grund:n+', '+L+'. Nicht gesichert, nur am Rand und nicht in steilen Hängen'}
-            : {gut:1, kurz:'Daneben vielleicht gut', grund:n+'. Zuletzt '+L+', vor der Fahrt den neuen Bericht prüfen'};
+  return {gut:1, kurz:'Auch direkt neben der Piste gut', grund:'rund '+Math.round(r.neu/5)*5+' cm frischer Pulverschnee'};
 }
+/* lw = {n: Stufe, heute/alt: Stand der Meldung} oder null */
+const lwText = lw => !lw ? 'Lawinenstufe noch nicht bekannt' :
+  'Lawinenstufe '+(lw.alt?'zuletzt ':'')+lw.n+' ('+STUFE[lw.n]+')'+(lw.heute?', Stand heute':lw.alt?', neuer Bericht am Vorabend':'');
 function reasons(r, all){
   const o = all.filter(x=>x!==r), out=[];
   const best = (f,min) => !o.length || o.every(x=>f(r)-f(x)>=min);
@@ -271,7 +268,7 @@ function shareText(day, list, url, dn){
   const d = new Date(day+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});
   const b = list[0], L=['*Skifahren am '+d+'*'];
   L.push(b.score<45?'Eher kein guter Skitag. Am ehesten '+b.area.name+'.':'Empfehlung: '+b.area.name+', Spaßfaktor '+b.score+' %');
-  L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', dn.kurz+': '+dn.grund+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
+  L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', dn.kurz+': '+dn.grund+'.', dn.lw+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
   list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+' %): '+fahrt(r.area.min)+' Fahrt, '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
   if(url) L.push('', url);
   return L.join('\n');
@@ -321,7 +318,7 @@ function render(){
     const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
     const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
     h+='<section class="hero"><p class="lead">'+esc(dayName(day,true))+(b.score<45?': eher kein guter Skitag, am ehesten':': Empfehlung')+'</p><h2>'+esc(b.area.name)+'</h2><p class="lead">'+esc(info(b.area))+'</p><p class="fun"><strong>'+b.score+' %</strong> Spaßfaktor, '+label(b.score)+'</p>'+
-      '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="why"><b>'+esc(dn(b).kurz)+'</b>: '+esc(dn(b).grund)+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
+      '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="why"><b>'+esc(dn(b).kurz)+'</b>: '+esc(dn(b).grund)+'. '+esc(dn(b).lw)+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
       '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:'',dn(b)))+'">In WhatsApp teilen</a></section>';
     h+='<h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
     const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
@@ -329,7 +326,7 @@ function render(){
       const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
       return '<article class="area"><header><h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
       '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
-      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!li.alt?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.</p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
+      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd>'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
       '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
       '<div class="w2"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div><div><dt>Schneedecke</dt><dd>'+(sn?(sn.q[1]==='e'&&sn.q[2]==='s'?'ca. ':'')+num(sn.cm)+' cm':'unbekannt')+'</dd></div></dl>'+(sn?'<p class="quelle">Schneedecke aktuell '+esc(sn.q)+'</p>':'')+(w?'<p class="alert">'+esc(w)+'</p>':'')+
       '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Bergfex-Wetter</a><a target="_blank" rel="noopener" href="'+lwLink(r.area)+'">Lawinenbericht</a></p></article>';
@@ -352,7 +349,7 @@ function lwInfo(a){
   const t=stufe(plus(h,1),a)||stufe(h,a); if(!t||day<=h) return null;
   return day===plus(h,1)?{n:t,heute:true}:{n:t,alt:true};
 }
-const dn = r => {const x=schnee(r.area); return daneben(r,lwInfo(r.area),x?x.cm:null)};
+const dn = r => {const x=schnee(r.area); const d=daneben(r,x?x.cm:null); d.lw=lwText(lwInfo(r.area)); return d};
 const lwLink = a => a.lw[0]==='D'?'https://lawinenwarndienst.bayern.de/':a.lw.startsWith('AT-05')?'https://lawine.salzburg.at/':'https://lawinen.report/';
 /* Amtliche Lawinenstufen für heute und, sobald veröffentlicht, morgen */
 async function ladeLawine(){
