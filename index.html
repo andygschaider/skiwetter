@@ -63,6 +63,13 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 .g4{background:#1b7a43!important}.g3{background:#59720c!important}.g2{background:#a85f00!important}.g1{background:#a83b20!important}
 #kartebox{margin-bottom:22px}
 #karte{height:480px;border-radius:12px;border:1px solid var(--line);background:var(--line);z-index:0}
+#startbox{margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#startbox summary{font-size:.9375rem}#startbox .btn{background:var(--pine);color:var(--on-pine)}#geo{width:100%;margin-top:12px}
+#ortform{margin-top:14px}#ortform label{display:block;font-size:.875rem;color:var(--mute);margin-bottom:6px}
+#ortform div{display:flex;gap:8px}#ortform .btn{margin:0;padding:10px 14px}
+#ort{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+#startbox p{margin:12px 0 0;font-size:.8125rem}.zurueck{background:none;border:0;padding:12px 0 0;color:inherit;text-decoration:underline;font-size:.875rem}
+#startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
 .ebenen{display:flex;gap:6px;margin:0 0 10px}
 .ebenen button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:10px 6px;font-size:.9375rem;font-weight:600}
 .ebenen button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:var(--on-pine)}
@@ -110,6 +117,13 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
 <main>
   <h1>Wo fahren wir Ski?</h1>
   <p class="stand" id="stand" role="status">Wetterdaten werden geladen …</p>
+  <details id="startbox"><summary>Losfahrzeiten ab <span id="startname">Standard-Startort</span></summary>
+    <button class="btn" id="geo" type="button">Meinen Standort verwenden</button>
+    <form id="ortform"><label for="ort">Oder Ort bzw. Postleitzahl eingeben</label><div><input id="ort" type="text" autocomplete="postal-code" enterkeyhint="go" maxlength="60"><button class="btn" type="submit">Übernehmen</button></div></form>
+    <button class="zurueck" id="startweg" type="button" hidden>Zurück zum Standard-Startort</button>
+    <p>Dein Standort geht auf etwa 1 km gerundet an den Routendienst von OpenStreetMap. Die App merkt sich nur die Fahrzeiten, und nur auf diesem Gerät.</p>
+  </details>
+  <p id="startinfo" class="quelle" role="status"></p>
   <div id="app"></div>
   <section id="kartebox" hidden>
     <h3 class="sec">Die 5 besten Gebiete auf der Karte</h3>
@@ -136,50 +150,50 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
     </ul>
     <p>Der Schneezustand ist geschätzt, nicht gemeldet. Grundlage sind Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee am Berg und im Tal. Von gut nach schlecht: pulvrig, griffig, weich, hart oder eisig, sulzig, nass.</p>
     <p><b>Piste oder daneben?</b> Gemeint ist nur der Streifen direkt am Pistenrand. Bewertet wird allein der Schnee: Ist er frisch und tief genug oder angefroren, nass oder verblasen? Die Lawinenstufe steht als Info dabei und fließt nicht ein. Gesichert sind nur geöffnete Pisten und Skirouten, der Rand in der Regel nicht.</p>
-    <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Die Wetterkarte ist aus einem Raster von rund 17 km berechnet und zeigt die grobe Lage, nicht einzelne Täler. Fahrzeiten sind Mittelwerte für samstags früh, bei Stau oder Schnee dauert es länger.</p>
+    <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Die Wetterkarte ist aus einem Raster von rund 17 km berechnet und zeigt die grobe Lage, nicht einzelne Täler. Fahrzeiten sind ohne Stau gerechnet und auf 5 Minuten gerundet, bei Schnee oder viel Verkehr dauert es länger. Gebiete mit mehr als 4 Stunden Fahrt werden nicht empfohlen.</p>
   </details>
-  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Lawinenregionen: <a href="https://www.avalanches.org/">EAWS</a>, Karte: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
+  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Lawinenregionen: <a href="https://www.avalanches.org/">EAWS</a>, Karte: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Fahrzeiten: <a href="https://routing.openstreetmap.de/about.html">OSRM/FOSSGIS</a>, Ortssuche: <a href="https://nominatim.org/">Nominatim</a> (<a href="https://www.openstreetmap.org/fixthemap">Karte verbessern</a>), Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script id="core">
-/* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten,
+/* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten ab dem Standard-Startort, p = Talort als Ziel der Anfahrt,
    bf = Name in der Bergfex-Adresse, st = Schneemessstation des Lawinenwarndienstes Tirol (leer = Schätzung aus dem Wettermodell),
    lw = Lawinenregion. */
 const AREAS = [
-  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, min:100, bf:'soell', st:'Norderbergalm', lw:'AT-07-17-02'},
-  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, min:120, bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-17-02'},
-  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, min:120, bf:'wildschoenau', st:'Alpbach Wiedersberger Horn', lw:'AT-07-17-01'},
-  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, min:125, bf:'hochzillertal', st:'Sonntagsköpfl', lw:'AT-07-16'},
-  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, min:130, bf:'zell-am-ziller', st:'Wilde Krimml', lw:'AT-07-17-01'},
-  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, min:120, bf:'waidring-steinplatte', st:'', lw:'AT-05-21'},
-  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, min:120, bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-18'},
-  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, min:115, bf:'lofer', st:'', lw:'AT-05-21'},
-  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, min:130, bf:'garmisch-partenkirchen', st:'Puitegg', lw:'DE-BY-30'},
-  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, min:95, bf:'sudelfeld-bayrischzell', st:'Ackernalm', lw:'DE-BY-43'},
-  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, min:100, bf:'brauneck-lenggries', st:'', lw:'DE-BY-41'},
-  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, min:125, bf:'christlum', st:'Erfurter Hütte', lw:'AT-07-04-02'},
-  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, min:105, bf:'koessen', st:'Griesneralm LWD', lw:'AT-07-06'},
-  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, min:120, bf:'fuegen-spieljoch', st:'Loassattel', lw:'AT-07-16'},
-  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, min:100, bf:'spitzingsee-tegernsee', st:'Ackernalm', lw:'DE-BY-42'},
-  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, min:130, bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos', lw:'AT-07-06'},
-  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, min:135, bf:'fieberbrunn', st:'Hochhörndl', lw:'AT-07-18'},
-  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, min:130, bf:'werfenweng', st:'', lw:'AT-05-16'},
-  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, min:140, bf:'hochfuegen', st:'Sonntagsköpfl', lw:'AT-07-16'},
-  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, min:140, bf:'hochkoenig-maria-alm-dienten-muehlbach', st:'', lw:'AT-05-13'},
-  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, min:140, bf:'russbach', st:'', lw:'AT-05-16'},
-  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, min:140, bf:'glungezer', st:'Mölsjoch', lw:'AT-07-15'},
-  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, min:140, bf:'zugspitzbahn', st:'', lw:'DE-BY-30'},
-  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, min:145, bf:'mayrhofen', st:'Penken', lw:'AT-07-16'},
-  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, min:145, bf:'flachau', st:'', lw:'AT-05-08'},
-  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, min:145, bf:'kleinarl-flachauwinkl', st:'', lw:'AT-05-08'},
-  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, min:145, bf:'radstadt-altenmarkt', st:'', lw:'AT-05-08'},
-  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, min:145, bf:'filzmoos', st:'', lw:'AT-05-12'},
-  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, min:145, bf:'innsbruck-igls-patscherkofel', st:'', lw:'AT-07-15'},
-  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, min:150, bf:'grossarl', st:'', lw:'AT-05-09'},
-  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, min:150, bf:'schmittenhoehe-zellamsee', st:'', lw:'AT-05-14'},
-  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
-  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'}
+  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, min:100, p:[47.504,12.191], bf:'soell', st:'Norderbergalm', lw:'AT-07-17-02'},
+  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, min:120, p:[47.446,12.391], bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-17-02'},
+  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, min:120, p:[47.411,12.034], bf:'wildschoenau', st:'Alpbach Wiedersberger Horn', lw:'AT-07-17-01'},
+  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, min:125, p:[47.291,11.874], bf:'hochzillertal', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, min:130, p:[47.234,11.882], bf:'zell-am-ziller', st:'Wilde Krimml', lw:'AT-07-17-01'},
+  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, min:120, p:[47.584,12.569], bf:'waidring-steinplatte', st:'', lw:'AT-05-21'},
+  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, min:120, p:[47.522,12.429], bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-18'},
+  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, min:115, p:[47.587,12.693], bf:'lofer', st:'', lw:'AT-05-21'},
+  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, min:130, p:[47.483,11.092], bf:'garmisch-partenkirchen', st:'Puitegg', lw:'DE-BY-30'},
+  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, min:95, p:[47.678,12.036], bf:'sudelfeld-bayrischzell', st:'Ackernalm', lw:'DE-BY-43'},
+  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, min:100, p:[47.675,11.555], bf:'brauneck-lenggries', st:'', lw:'DE-BY-41'},
+  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, min:125, p:[47.528,11.706], bf:'christlum', st:'Erfurter Hütte', lw:'AT-07-04-02'},
+  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, min:105, p:[47.67,12.406], bf:'koessen', st:'Griesneralm LWD', lw:'AT-07-06'},
+  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, min:120, p:[47.343,11.847], bf:'fuegen-spieljoch', st:'Loassattel', lw:'AT-07-16'},
+  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, min:100, p:[47.665,11.885], bf:'spitzingsee-tegernsee', st:'Ackernalm', lw:'DE-BY-42'},
+  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, min:130, p:[47.501,12.55], bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos', lw:'AT-07-06'},
+  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, min:135, p:[47.476,12.545], bf:'fieberbrunn', st:'Hochhörndl', lw:'AT-07-18'},
+  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, min:130, p:[47.486,13.272], bf:'werfenweng', st:'', lw:'AT-05-16'},
+  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, min:140, p:[47.27,11.776], bf:'hochfuegen', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, min:140, p:[47.405,12.903], bf:'hochkoenig-maria-alm-dienten-muehlbach', st:'', lw:'AT-05-13'},
+  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, min:140, p:[47.588,13.461], bf:'russbach', st:'', lw:'AT-05-16'},
+  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, min:140, p:[47.258,11.534], bf:'glungezer', st:'Mölsjoch', lw:'AT-07-15'},
+  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, min:140, p:[47.458,10.971], bf:'zugspitzbahn', st:'', lw:'DE-BY-30'},
+  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, min:145, p:[47.167,11.864], bf:'mayrhofen', st:'Penken', lw:'AT-07-16'},
+  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, min:145, p:[47.344,13.392], bf:'flachau', st:'', lw:'AT-05-08'},
+  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, min:145, p:[47.301,13.397], bf:'kleinarl-flachauwinkl', st:'', lw:'AT-05-08'},
+  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, min:145, p:[47.375,13.491], bf:'radstadt-altenmarkt', st:'', lw:'AT-05-08'},
+  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, min:145, p:[47.451,13.514], bf:'filzmoos', st:'', lw:'AT-05-12'},
+  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, min:145, p:[47.231,11.408], bf:'innsbruck-igls-patscherkofel', st:'', lw:'AT-07-15'},
+  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, min:150, p:[47.237,13.201], bf:'grossarl', st:'', lw:'AT-05-09'},
+  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, min:150, p:[47.325,12.795], bf:'schmittenhoehe-zellamsee', st:'', lw:'AT-05-14'},
+  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, p:[47.391,12.636], bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
+  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, p:[46.969,10.871], bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'}
 ];
 /* Zeiten in Minuten nach Mitternacht: um 8:30 auf der Piste, 15 Minuten zum Parken und Umziehen, nie vor 5:30 losfahren */
 const ZIEL = 8*60+30, PUFFER = 15, FRUEH = 5*60+30;
@@ -245,10 +259,11 @@ function rate(area, berg, tal, day){
 }
 function rankDay(data, day, off){
   const n = AREAS.length;
-  return AREAS.map((a,i)=> off.includes(a.id) ? null : rate(a,data[i],data[i+n],day)).filter(Boolean).sort((a,b)=>b.score-a.score);
+  return AREAS.map((a,i)=> off.includes(a.id)||a.min>WEIT ? null : rate(a,data[i],data[i+n],day)).filter(Boolean).sort((a,b)=>b.score-a.score);
 }
-const fahrt = m => Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+const fahrt = m => m<60 ? m+' min' : Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
 const info = a => 'Losfahren um '+uhr(los(a))+' (Fahrt ca. '+fahrt(a.min)+(aufPiste(a)>ZIEL?', auf der Piste ab '+uhr(aufPiste(a)):'')+'), '+a.km+' km Pisten';
+const WEIT = 240;                                         /* über 4 Stunden Fahrt wird ein Gebiet nicht empfohlen */
 const uhr = m => Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 const label = s => s>=90?'Traumtag':s>=75?'super':s>=60?'lohnt sich':s>=45?'geht so':s>=25?'eher mau':'lass es';
 const num = (x,d=0) => x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0}).replace('-','−');
@@ -303,7 +318,7 @@ function shareText(day, list, url, dn){
   L.push(b.score<45?'Eher kein guter Skitag. Am ehesten '+b.area.name+'.':'Empfehlung: '+b.area.name+', Spaßfaktor '+b.score+' %');
   L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', dn.kurz+': '+dn.grund+'.', dn.lw+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
   list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+' %): losfahren um '+uhr(los(r.area))+', '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
-  if(url) L.push('', url);
+  if(url) L.push('', 'Losfahrzeiten gelten ab meinem Startort. Deine eigenen siehst du hier:', url);
   return L.join('\n');
 }
 </script>
@@ -346,7 +361,7 @@ function render(){
     const b=rankDay(data,d,off)[0];
     return '<button class="day" data-d="'+d+'" aria-pressed="'+(d===day)+'"><b>'+esc(dayName(d))+'</b><strong>'+(b?b.score+' %':'–')+'</strong><span>'+(b?esc(b.area.name):'keine Daten')+'</span></button>';
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="msg"><p>'+(off.length===AREAS.length?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
+  if(!list.length) h+='<div class="msg"><p>'+(off.length===AREAS.length?'Wähle unten mindestens ein Gebiet aus.':AREAS.every(a=>a.min>WEIT||off.includes(a.id))?'Von diesem Startort ist kein Gebiet in 4 Stunden zu erreichen.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
   else{
     const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
     const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
@@ -547,6 +562,48 @@ async function load(force){
     if(ok&&Date.now()-c.ts<864e5){data=c.data;stand(c.ts,true);render()} else fail('Der Wetterdienst antwortet gerade nicht.');
   }
 }
+/* Startort: Fahrzeiten über OSRM, bei Ausfall grob aus der Luftlinie. Gespeichert werden nur Name und Fahrzeiten */
+const STANDARD = AREAS.map(a=>a.min);
+const LUFT0=29, LUFT1=.82;   /* Minuten = 29 + 0,82 je km Luftlinie, angepasst an 198 Strecken aus Bayern, im Mittel 13 Minuten daneben */
+function setzeStart(s){
+  const ok=s&&s.m&&AREAS.every(a=>s.m[a.id]>=0);
+  AREAS.forEach((a,i)=>{a.min=ok?s.m[a.id]:STANDARD[i]});
+  $('startname').textContent=ok?s.n:'Standard-Startort'; $('startweg').hidden=!ok; $('startbox').open=!ok;
+  if(data) render();
+}
+const luft=(a,b,c,d)=>{const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x))};
+const sagStart=t=>{$('startinfo').textContent=t};
+const warte=x=>{document.querySelectorAll('#startbox .btn').forEach(b=>b.disabled=x)};
+async function holeJson(u,ms){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms); try{const r=await fetch(u,{signal:c.signal}); if(!r.ok) throw new Error(r.status); return await r.json()}finally{clearTimeout(t)}}
+async function neuerStart(lat,lon,n){
+  lat=+lat.toFixed(2); lon=+lon.toFixed(2); sagStart('Fahrzeiten werden berechnet …');
+  let min, grob=false;
+  try{
+    const j=await holeJson('https://routing.openstreetmap.de/routed-car/table/v1/driving/'+lon+','+lat+';'+AREAS.map(a=>a.p[1]+','+a.p[0]).join(';')+'?sources=0',15000);
+    min=j.durations[0].slice(1).map(x=>x/60); if(min.length!==AREAS.length||!min.every(x=>x>=0)||j.durations[0].includes(null)) throw new Error('Format');
+  }catch(e){grob=true; min=AREAS.map(a=>LUFT0+LUFT1*luft(lat,lon,a.p[0],a.p[1]))}
+  const s={n,m:Object.fromEntries(AREAS.map((a,i)=>[a.id,Math.max(5,Math.round(min[i]/5)*5)]))};
+  store.set('ski-start',s); setzeStart(s);
+  sagStart(grob?'Der Routendienst antwortet nicht. Die Fahrzeiten sind grob aus der Entfernung geschätzt.':'');
+}
+$('geo').onclick=()=>{
+  if(!navigator.geolocation) return sagStart('Dieser Browser kennt deinen Standort nicht. Gib stattdessen deinen Ort ein.');
+  warte(true); sagStart('Standort wird ermittelt …');
+  navigator.geolocation.getCurrentPosition(async p=>{await neuerStart(p.coords.latitude,p.coords.longitude,'deinem Standort'); warte(false)},
+    e=>{warte(false); sagStart(e.code===1?'Der Standort ist nicht freigegeben. Gib stattdessen deinen Ort ein.':'Der Standort ließ sich nicht ermitteln. Gib stattdessen deinen Ort ein.')},{timeout:15000,maximumAge:6e5});
+};
+$('ortform').onsubmit=async e=>{
+  e.preventDefault(); const q=$('ort').value.trim(); if(!q) return $('ort').focus();
+  warte(true); sagStart('Ort wird gesucht …');
+  try{
+    const j=await holeJson('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de,at&accept-language=de&q='+encodeURIComponent(q),15000);
+    if(!j.length) sagStart('„'+q+'“ wurde in Deutschland und Österreich nicht gefunden.');
+    else{$('ort').blur(); await neuerStart(+j[0].lat,+j[0].lon,q)}
+  }catch(x){sagStart('Die Ortssuche antwortet gerade nicht. Versuche es gleich noch einmal.')}
+  warte(false);
+};
+$('startweg').onclick=()=>{store.set('ski-start',null); sagStart(''); setzeStart(null)};
+setzeStart(store.get('ski-start'));
 load(); ladeStationen(); ladeLawine();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)load()});
 </script>
