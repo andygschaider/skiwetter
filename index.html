@@ -57,6 +57,8 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 .strip i.vor{opacity:.3}
 .ticks{display:flex;justify-content:space-between;margin:0 12px;color:var(--mute);font-size:.6875rem;font-variant-numeric:tabular-nums}
 .ticks span{width:0;display:flex;justify-content:center}
+.rot{color:var(--warn)}
+.w3 .quelle{margin:2px 0 0}
 .quelle{margin:6px 0 0;color:var(--mute);font-size:.8125rem}
 .w2{grid-column:span 2} .w3{grid-column:1/-1}
 .erkl{margin:0 0 12px;font-size:.9375rem}
@@ -102,48 +104,50 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
       <li>Regen auf halber Höhe: bis 20 Punkte Abzug</li>
     </ul>
     <p>Der Schneezustand ist geschätzt, nicht gemeldet. Grundlage sind Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee am Berg und im Tal. Von gut nach schlecht: pulvrig, griffig, weich, hart oder eisig, sulzig, nass.</p>
+    <p><b>Piste oder daneben?</b> Ab Lawinenstufe 3 rät die App immer zur Piste. Sonst zählt, ob daneben genug frischer, nicht angefrorener Schnee liegt. Gesichert sind nur geöffnete Pisten und Skirouten, auch direkt am Pistenrand nicht mehr. Die App ersetzt keinen Lawinenbericht und keine eigene Beurteilung vor Ort.</p>
     <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Fahrzeiten sind Mittelwerte für samstags früh, bei Stau oder Schnee dauert es länger.</p>
   </details>
-  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
+  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
 </main>
 
 <script id="core">
 /* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten,
-   bf = Name in der Bergfex-Adresse, st = Schneemessstation des Lawinenwarndienstes Tirol (leer = Schätzung aus dem Wettermodell). */
+   bf = Name in der Bergfex-Adresse, st = Schneemessstation des Lawinenwarndienstes Tirol (leer = Schätzung aus dem Wettermodell),
+   lw = Lawinenregion. */
 const AREAS = [
-  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, min:100, bf:'soell', st:'Norderbergalm'},
-  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, min:120, bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation'},
-  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, min:120, bf:'wildschoenau', st:'Alpbach Wiedersberger Horn'},
-  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, min:125, bf:'hochzillertal', st:'Sonntagsköpfl'},
-  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, min:130, bf:'zell-am-ziller', st:'Wilde Krimml'},
-  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, min:120, bf:'waidring-steinplatte', st:''},
-  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, min:120, bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation'},
-  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, min:115, bf:'lofer', st:''},
-  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, min:130, bf:'garmisch-partenkirchen', st:'Puitegg'},
-  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, min:95, bf:'sudelfeld-bayrischzell', st:'Ackernalm'},
-  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, min:100, bf:'brauneck-lenggries', st:''},
-  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, min:125, bf:'christlum', st:'Erfurter Hütte'},
-  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, min:105, bf:'koessen', st:'Griesneralm LWD'},
-  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, min:120, bf:'fuegen-spieljoch', st:'Loassattel'},
-  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, min:100, bf:'spitzingsee-tegernsee', st:'Ackernalm'},
-  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, min:130, bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos'},
-  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, min:135, bf:'fieberbrunn', st:'Hochhörndl'},
-  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, min:130, bf:'werfenweng', st:''},
-  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, min:140, bf:'hochfuegen', st:'Sonntagsköpfl'},
-  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, min:140, bf:'hochkoenig-maria-alm-dienten-muehlbach', st:''},
-  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, min:140, bf:'russbach', st:''},
-  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, min:140, bf:'glungezer', st:'Mölsjoch'},
-  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, min:140, bf:'zugspitzbahn', st:''},
-  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, min:145, bf:'mayrhofen', st:'Penken'},
-  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, min:145, bf:'flachau', st:''},
-  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, min:145, bf:'kleinarl-flachauwinkl', st:''},
-  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, min:145, bf:'radstadt-altenmarkt', st:''},
-  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, min:145, bf:'filzmoos', st:''},
-  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, min:145, bf:'innsbruck-igls-patscherkofel', st:''},
-  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, min:150, bf:'grossarl', st:''},
-  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, min:150, bf:'schmittenhoehe-zellamsee', st:''},
-  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl'},
-  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, bf:'pitztalergletscher', st:'Pitztaler Gletscher'}
+  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, min:100, bf:'soell', st:'Norderbergalm', lw:'AT-07-17-02'},
+  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, min:120, bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-17-02'},
+  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, min:120, bf:'wildschoenau', st:'Alpbach Wiedersberger Horn', lw:'AT-07-17-01'},
+  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, min:125, bf:'hochzillertal', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, min:130, bf:'zell-am-ziller', st:'Wilde Krimml', lw:'AT-07-17-01'},
+  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, min:120, bf:'waidring-steinplatte', st:'', lw:'AT-05-21'},
+  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, min:120, bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-18'},
+  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, min:115, bf:'lofer', st:'', lw:'AT-05-21'},
+  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, min:130, bf:'garmisch-partenkirchen', st:'Puitegg', lw:'DE-BY-30'},
+  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, min:95, bf:'sudelfeld-bayrischzell', st:'Ackernalm', lw:'DE-BY-43'},
+  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, min:100, bf:'brauneck-lenggries', st:'', lw:'DE-BY-41'},
+  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, min:125, bf:'christlum', st:'Erfurter Hütte', lw:'AT-07-04-02'},
+  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, min:105, bf:'koessen', st:'Griesneralm LWD', lw:'AT-07-06'},
+  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, min:120, bf:'fuegen-spieljoch', st:'Loassattel', lw:'AT-07-16'},
+  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, min:100, bf:'spitzingsee-tegernsee', st:'Ackernalm', lw:'DE-BY-42'},
+  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, min:130, bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos', lw:'AT-07-06'},
+  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, min:135, bf:'fieberbrunn', st:'Hochhörndl', lw:'AT-07-18'},
+  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, min:130, bf:'werfenweng', st:'', lw:'AT-05-16'},
+  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, min:140, bf:'hochfuegen', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, min:140, bf:'hochkoenig-maria-alm-dienten-muehlbach', st:'', lw:'AT-05-13'},
+  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, min:140, bf:'russbach', st:'', lw:'AT-05-16'},
+  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, min:140, bf:'glungezer', st:'Mölsjoch', lw:'AT-07-15'},
+  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, min:140, bf:'zugspitzbahn', st:'', lw:'DE-BY-30'},
+  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, min:145, bf:'mayrhofen', st:'Penken', lw:'AT-07-16'},
+  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, min:145, bf:'flachau', st:'', lw:'AT-05-08'},
+  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, min:145, bf:'kleinarl-flachauwinkl', st:'', lw:'AT-05-08'},
+  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, min:145, bf:'radstadt-altenmarkt', st:'', lw:'AT-05-08'},
+  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, min:145, bf:'filzmoos', st:'', lw:'AT-05-12'},
+  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, min:145, bf:'innsbruck-igls-patscherkofel', st:'', lw:'AT-07-15'},
+  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, min:150, bf:'grossarl', st:'', lw:'AT-05-09'},
+  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, min:150, bf:'schmittenhoehe-zellamsee', st:'', lw:'AT-05-14'},
+  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
+  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'}
 ];
 /* Abfahrt daheim in Minuten nach Mitternacht (6:15 Uhr) */
 const ABFAHRT = 6*60+15;
@@ -173,14 +177,14 @@ function zustand(z, src, w, i0, n0){
   const tag=[], a=i0+n0, e=i0+7; for(let i=a;i<=e;i++) tag.push(i);
   const von=Math.max(0,i0-36), max=Math.max(...tag.map(i=>T[i])), nacht=Math.min(...T.slice(Math.max(0,i0-9),i0+1));
   const sonne=sum(tag.map(i=>w.sunshine_duration[i]))/3600;
-  if(sum(tag.map(regen))>=0.5) return 'nass';
-  if(max>=3 || (max>=1.5 && sonne>=3)) return nacht<=-2 ? 'erst hart, dann sulzig' : 'sulzig';
-  if(max>=0.5) return 'weich';
+  if(sum(tag.map(regen))>=0.5) return ['nass',0];
+  if(max>=3 || (max>=1.5 && sonne>=3)) return [nacht<=-2 ? 'erst hart, dann sulzig' : 'sulzig',0];
+  if(max>=0.5) return ['weich',0];
   let tau=-1; for(let i=von;i<a;i++) if(T[i]>=1 || regen(i)>=0.3) tau=i;
   let neu=0; for(let i=(tau<0?Math.max(0,i0-48):tau+1);i<a;i++) neu+=flocken(i);
-  if(neu>=4) return 'pulvrig';
-  if(tau>=0) return 'hart';
-  return avg(tag.map(i=>T[i]))<=-5 ? 'pulvrig' : 'griffig';
+  if(neu>=4) return ['pulvrig',neu];
+  if(tau>=0) return ['hart',neu];
+  return [avg(tag.map(i=>T[i]))<=-5 ? 'pulvrig' : 'griffig',neu];
 }
 
 function rate(area, berg, tal, day){
@@ -198,12 +202,12 @@ function rate(area, berg, tal, day){
   const nass = (p,k) => line[k]!==null && line[k]>mid ? p : 0;
   const wet = sum(on(rain.map(nass))), mm8 = mm*8/std;
   let s = 32*clamp(sun/6,0,1) + 22*(1-clamp(mm8/6,0,1)) + 18*(1-clamp((g-35)/45,0,1));
-  const oben = zustand(area.berg, berg.hourly, berg.hourly, i0, n0), unten = zustand(area.tal, tal.hourly, berg.hourly, i0, n0);
+  const [oben,neu] = zustand(area.berg, berg.hourly, berg.hourly, i0, n0), [unten] = zustand(area.tal, tal.hourly, berg.hourly, i0, n0);
   s += 9*(0.65*GUETE[oben]+0.35*GUETE[unten])*(tm<-14 ? 1-clamp((-14-tm)/12,0,1) : 1);
   s += 9*clamp(fresh48/15,0,1) + 10*clamp(Math.log(area.km/10)/Math.log(15),0,1) - Math.min(20,wet*8);
   const strip = HOURS.map((h,k)=> rain[k]>=0.2 ? (nass(1,k)?'rain':'snow') : sunS[k]>=1500 ? 'sun':'cloud');
   const f = strip.findIndex((x,k)=>k>=n0&&(x==='snow'||x==='rain'));
-  return {area, h0, oben, unten, score:Math.round(clamp(s,0,100)), sun, mm, gust:g, t0:temp[n0], t1:temp[7], tal:Math.max(...on(get(tal,'temperature_2m'))),
+  return {area, h0, oben, unten, neu, score:Math.round(clamp(s,0,100)), sun, mm, gust:g, t0:temp[n0], t1:temp[7], tal:Math.max(...on(get(tal,'temperature_2m'))),
     fresh48, line0:line[n0], line1:line[7], wet, strip, from:f<0?null:f+8, kind:f<0?null:strip[f]};
 }
 function rankDay(data, day, off){
@@ -226,6 +230,22 @@ function lineText(r){
 const ZTEXT = {hart:'hart, teils eisig', nass:'nass vom Regen'};
 const zt = x => ZTEXT[x]||x;
 const schneeText = r => r.oben===r.unten ? 'überall '+zt(r.oben) : 'oben '+zt(r.oben)+', unten '+zt(r.unten);
+const STUFE = ['','gering','mäßig','erheblich','groß','sehr groß'];
+/* Piste oder daneben? lw = {n: Stufe, heute: true wenn nur die Stufe vom Vortag bekannt ist} alt: true wenn es eine ältere Stufe ist, oder null; decke = Schneedecke in cm */
+function daneben(r, lw, decke){
+  const L = lw ? 'Lawinenstufe '+lw.n+' ('+STUFE[lw.n]+')'+(lw.heute?' laut heutigem Bericht':'') : '';
+  const p = g => ({gut:0, kurz:'Auf der Piste bleiben', grund:g});
+  if(lw && lw.n>=3 && !lw.alt) return p(L+', neben der Piste zu gefährlich');
+  if(r.oben==='hart' || r.oben==='erst hart, dann sulzig') return p('Schnee daneben ist angefroren');
+  if(r.oben!=='pulvrig' && r.oben!=='griffig') return p('Schnee daneben ist schwer und nass');
+  if(r.neu<10) return p('daneben liegt zu wenig frischer Schnee');
+  if(decke!==null && decke<40) return p('daneben zu dünne Schneedecke, Steine möglich');
+  if(r.gust>=60) return p('der Wind hat den Schnee daneben verblasen');
+  const n='rund '+Math.round(r.neu/5)*5+' cm frischer Pulverschnee';
+  if(lw && lw.alt && lw.n>=3) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber zuletzt '+L+'. Der Bericht für den Tag kommt am Vorabend'};
+  return lw && !lw.alt ? {gut:1, kurz:'Daneben kann es sich lohnen', grund:n+', '+L+'. Nicht gesichert, nur am Rand und nicht in steilen Hängen'}
+            : {gut:1, kurz:'Daneben vielleicht gut', grund:n+'. Lawinenstufe noch nicht bekannt, vorher den Bericht prüfen'};
+}
 function reasons(r, all){
   const o = all.filter(x=>x!==r), out=[];
   const best = (f,min) => !o.length || o.every(x=>f(r)-f(x)>=min);
@@ -246,11 +266,11 @@ function warn(r){
   if(r.wet>=0.3) w.push('Regen bis auf halbe Höhe möglich.');
   return w.join(' ');
 }
-function shareText(day, list, url){
+function shareText(day, list, url, dn){
   const d = new Date(day+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});
   const b = list[0], L=['*Skifahren am '+d+'*'];
   L.push(b.score<45?'Eher kein guter Skitag. Am ehesten '+b.area.name+'.':'Empfehlung: '+b.area.name+', Spaßfaktor '+b.score+' %');
-  L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
+  L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', dn.kurz+': '+dn.grund+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
   list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+' %): '+fahrt(r.area.min)+' Fahrt, '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
   if(url) L.push('', url);
   return L.join('\n');
@@ -261,7 +281,7 @@ function shareText(day, list, url){
 const $ = id => document.getElementById(id);
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let data=null, day=null, stat=null, off=store.get('ski-aus')||[], alle=false;
+let data=null, day=null, stat=null, lawine={}, off=store.get('ski-aus')||[], alle=false;
 if(!Array.isArray(off)) off=[];
 
 /* Schneedecke: Messstation, sonst Wettermodell */
@@ -300,18 +320,18 @@ function render(){
     const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
     const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
     h+='<section class="hero"><p class="lead">'+esc(dayName(day,true))+(b.score<45?': eher kein guter Skitag, am ehesten':': Empfehlung')+'</p><h2>'+esc(b.area.name)+'</h2><p class="lead">'+esc(info(b.area))+'</p><p class="fun"><strong>'+b.score+' %</strong> Spaßfaktor, '+label(b.score)+'</p>'+
-      '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
-      '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:''))+'">In WhatsApp teilen</a></section>';
+      '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="why"><b>'+esc(dn(b).kurz)+'</b>: '+esc(dn(b).grund)+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
+      '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:'',dn(b)))+'">In WhatsApp teilen</a></section>';
     h+='<h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
     const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
     h+=(alle?list:list.slice(0,5)).map(r=>{
-      const w=warn(r), sn=schnee(r.area);
+      const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
       return '<article class="area"><header><h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
       '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
-      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
+      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!li.alt?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.</p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
       '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
       '<div class="w2"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div><div><dt>Schneedecke</dt><dd>'+(sn?(sn.q[1]==='e'&&sn.q[2]==='s'?'ca. ':'')+num(sn.cm)+' cm':'unbekannt')+'</dd></div></dl>'+(sn?'<p class="quelle">Schneedecke aktuell '+esc(sn.q)+'</p>':'')+(w?'<p class="alert">'+esc(w)+'</p>':'')+
-      '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Bergfex-Wetter</a></p></article>';
+      '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Bergfex-Wetter</a><a target="_blank" rel="noopener" href="'+lwLink(r.area)+'">Lawinenbericht</a></p></article>';
     }).join('')+(!alle&&list.length>5?'<button class="more" id="more">Alle '+list.length+' Gebiete zeigen</button>':'');
   }
   const x=document.querySelector('.days'), sx=x?x.scrollLeft:0;
@@ -324,6 +344,24 @@ $('pick').innerHTML=AREAS.map(a=>'<label><input type="checkbox" value="'+a.id+'"
 $('pick').onchange=()=>{off=[...$('pick').querySelectorAll('input:not(:checked)')].map(i=>i.value);store.set('ski-aus',off);if(data)render()};
 
 /* Schneehöhen des Lawinenwarndienstes Tirol; fällt die Quelle aus, bleibt die Schätzung stehen */
+const plus = (d,n) => new Date(Date.parse(d+'T12:00Z')+n*864e5).toISOString().slice(0,10);
+const stufe = (d,a) => {const x=lawine[d]&&lawine[d][a.lw]; return x>=1&&x<=5?x:null};
+function lwInfo(a){
+  const h=now().date, n=stufe(day,a); if(n) return {n};
+  const t=stufe(plus(h,1),a)||stufe(h,a); if(!t||day<=h) return null;
+  return day===plus(h,1)?{n:t,heute:true}:{n:t,alt:true};
+}
+const dn = r => {const x=schnee(r.area); return daneben(r,lwInfo(r.area),x?x.cm:null)};
+const lwLink = a => a.lw[0]==='D'?'https://lawinenwarndienst.bayern.de/':a.lw.startsWith('AT-05')?'https://lawine.salzburg.at/':'https://lawinen.report/';
+/* Amtliche Lawinenstufen für heute und, sobald veröffentlicht, morgen */
+async function ladeLawine(){
+  const h=now(), tage=h.hour>=16?[h.date,plus(h.date,1)]:[h.date];
+  await Promise.all(tage.flatMap(d=>['AT-07','AT-05','DE-BY'].map(async k=>{
+    try{const r=await fetch('https://static.avalanche.report/eaws_bulletins/'+d+'/'+d+'-'+k+'.ratings.json'); if(!r.ok) return;
+      lawine[d]=Object.assign(lawine[d]||{},(await r.json()).maxDangerRatings);}catch(e){}
+  })));
+  if(data) render();
+}
 async function ladeStationen(){
   try{
     const r=await fetch('https://static.avalanche.report/weather_stations/stations.geojson'); if(!r.ok) return;
@@ -350,7 +388,7 @@ async function load(force){
     if(ok&&Date.now()-c.ts<864e5){data=c.data;stand(c.ts,true);render()} else fail('Der Wetterdienst antwortet gerade nicht.');
   }
 }
-load(); ladeStationen();
+load(); ladeStationen(); ladeLawine();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)load()});
 </script>
 </body>
