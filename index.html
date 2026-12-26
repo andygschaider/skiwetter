@@ -104,7 +104,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
       <li>Regen auf halber Höhe: bis 20 Punkte Abzug</li>
     </ul>
     <p>Der Schneezustand ist geschätzt, nicht gemeldet. Grundlage sind Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee am Berg und im Tal. Von gut nach schlecht: pulvrig, griffig, weich, hart oder eisig, sulzig, nass.</p>
-    <p><b>Piste oder daneben?</b> Ab Lawinenstufe 3 rät die App immer zur Piste. Sonst zählt, ob daneben genug frischer, nicht angefrorener Schnee liegt. Gesichert sind nur geöffnete Pisten und Skirouten, auch direkt am Pistenrand nicht mehr. Die App ersetzt keinen Lawinenbericht und keine eigene Beurteilung vor Ort.</p>
+    <p><b>Piste oder daneben?</b> Ab Lawinenstufe 3 oder bei unbekannter Stufe rät die App immer zur Piste. Sonst zählt, ob daneben genug frischer, nicht angefrorener Schnee liegt. Gesichert sind nur geöffnete Pisten und Skirouten, auch direkt am Pistenrand nicht mehr. Die App ersetzt keinen Lawinenbericht und keine eigene Beurteilung vor Ort.</p>
     <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Fahrzeiten sind Mittelwerte für samstags früh, bei Stau oder Schnee dauert es länger.</p>
   </details>
   <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
@@ -242,9 +242,10 @@ function daneben(r, lw, decke){
   if(decke!==null && decke<40) return p('daneben zu dünne Schneedecke, Steine möglich');
   if(r.gust>=60) return p('der Wind hat den Schnee daneben verblasen');
   const n='rund '+Math.round(r.neu/5)*5+' cm frischer Pulverschnee';
-  if(lw && lw.alt && lw.n>=3) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber zuletzt '+L+'. Der Bericht für den Tag kommt am Vorabend'};
-  return lw && !lw.alt ? {gut:1, kurz:'Daneben kann es sich lohnen', grund:n+', '+L+'. Nicht gesichert, nur am Rand und nicht in steilen Hängen'}
-            : {gut:1, kurz:'Daneben vielleicht gut', grund:n+'. Lawinenstufe noch nicht bekannt, vorher den Bericht prüfen'};
+  if(!lw) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber die Lawinenstufe ist nicht bekannt. Erst den Bericht prüfen'};
+  if(lw.alt && lw.n>=3) return {gut:0, kurz:'Vorerst mit der Piste planen', grund:n+', aber zuletzt '+L+'. Der Bericht für den Tag kommt am Vorabend'};
+  return !lw.alt ? {gut:1, kurz:'Daneben kann es sich lohnen', grund:n+', '+L+'. Nicht gesichert, nur am Rand und nicht in steilen Hängen'}
+            : {gut:1, kurz:'Daneben vielleicht gut', grund:n+'. Zuletzt '+L+', vor der Fahrt den neuen Bericht prüfen'};
 }
 function reasons(r, all){
   const o = all.filter(x=>x!==r), out=[];
@@ -358,7 +359,7 @@ async function ladeLawine(){
   const h=now(), tage=h.hour>=16?[h.date,plus(h.date,1)]:[h.date];
   await Promise.all(tage.flatMap(d=>['AT-07','AT-05','DE-BY'].map(async k=>{
     try{const r=await fetch('https://static.avalanche.report/eaws_bulletins/'+d+'/'+d+'-'+k+'.ratings.json'); if(!r.ok) return;
-      lawine[d]=Object.assign(lawine[d]||{},(await r.json()).maxDangerRatings);}catch(e){}
+      const j=await r.json(); lawine[d]={...lawine[d],...j.maxDangerRatings};}catch(e){}
   })));
   if(data) render();
 }
