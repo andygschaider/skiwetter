@@ -69,6 +69,8 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #ortform div{display:flex;gap:8px}#ortform .btn{margin:0;padding:10px 14px}
 #ort{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 #startbox p{margin:12px 0 0;font-size:.8125rem}.zurueck{background:none;border:0;padding:12px 0 0;color:inherit;text-decoration:underline;font-size:.875rem}
+#weite{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 4px;font-size:.9375rem}
+#weite b{font-variant-numeric:tabular-nums}#weitzahl{color:var(--mute);font-size:.875rem;font-variant-numeric:tabular-nums}#weit{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--pine)}
 #startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
 .ebenen{display:flex;gap:6px;margin:0 0 10px}
 .ebenen button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:10px 6px;font-size:.9375rem;font-weight:600}
@@ -123,6 +125,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
     <button class="zurueck" id="startweg" type="button" hidden>Zurück zum Standard-Startort</button>
     <p>Dein Standort geht auf etwa 1 km gerundet an den Routendienst von OpenStreetMap. Die App merkt sich nur die Fahrzeiten, und nur auf diesem Gerät.</p>
   </details>
+  <div id="weite"><label for="weit">Fahrzeit bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
   <p id="startinfo" class="quelle" role="status"></p>
   <div id="app"></div>
   <section id="kartebox" hidden>
@@ -150,7 +153,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
     </ul>
     <p>Der Schneezustand ist geschätzt, nicht gemeldet. Grundlage sind Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee am Berg und im Tal. Von gut nach schlecht: pulvrig, griffig, weich, hart oder eisig, sulzig, nass.</p>
     <p><b>Piste oder daneben?</b> Gemeint ist nur der Streifen direkt am Pistenrand. Bewertet wird allein der Schnee: Ist er frisch und tief genug oder angefroren, nass oder verblasen? Die Lawinenstufe steht als Info dabei und fließt nicht ein. Gesichert sind nur geöffnete Pisten und Skirouten, der Rand in der Regel nicht.</p>
-    <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Die Wetterkarte ist aus einem Raster von rund 17 km berechnet und zeigt die grobe Lage, nicht einzelne Täler. Fahrzeiten sind ohne Stau gerechnet und auf 5 Minuten gerundet, bei Schnee oder viel Verkehr dauert es länger. Gezeigt werden Gebiete, die von deinem Startort in etwa 2,5 Stunden erreichbar sind. Den Pitztaler Gletscher gibt es bis 4 Stunden Fahrt, bei weniger als fünf nahen Gebieten auch alle anderen.</p>
+    <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Die Wetterkarte ist aus einem Raster von rund 17 km berechnet und zeigt die grobe Lage, nicht einzelne Täler. Fahrzeiten sind ohne Stau gerechnet und auf 5 Minuten gerundet, bei Schnee oder viel Verkehr dauert es länger. Gezeigt werden nur Gebiete innerhalb der Fahrzeit, die du oben am Regler einstellst.</p>
   </details>
   <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg, Bayern, Steiermark und Vorarlberg</a>, Lawinenregionen: <a href="https://www.avalanches.org/">EAWS</a>, Karte: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Fahrzeiten: <a href="https://routing.openstreetmap.de/about.html">OSRM/FOSSGIS</a>, Ortssuche: <a href="https://nominatim.org/">Nominatim</a> (<a href="https://www.openstreetmap.org/fixthemap">Karte verbessern</a>), Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
 </main>
@@ -298,10 +301,9 @@ function rankDay(data, day, off){
 }
 const fahrt = m => m<60 ? m+' min' : Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
 const info = a => 'Losfahren um '+uhr(los(a))+' (Fahrt ca. '+fahrt(a.min)+(aufPiste(a)>ZIEL?', auf der Piste ab '+uhr(aufPiste(a)):'')+'), '+a.km+' km Pisten';
-/* Gezeigt wird, was in etwa 2,5 Stunden erreichbar ist (mit 15 Minuten Spielraum), der Pitztaler Gletscher bis 4 Stunden.
-   Liegen weniger als 5 Gebiete in Reichweite, gilt für alle 4 Stunden. */
-const NAH = 165, FERN = 240;
-const dabei = a => a.min<=NAH || (a.min<=FERN && (a.id==='pitztal' || AREAS.filter(x=>x.min<=NAH).length<5));
+/* Gezeigt wird nur, was innerhalb der eingestellten Fahrzeit liegt (Regler, in Minuten) */
+let maxFahrt = 150;
+const dabei = a => a.min<=maxFahrt;
 const uhr = m => Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 const label = s => s>=90?'Traumtag':s>=75?'super':s>=60?'lohnt sich':s>=45?'geht so':s>=25?'eher mau':'lass es';
 const num = (x,d=0) => x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0}).replace('-','−');
@@ -399,7 +401,7 @@ function render(){
     const b=rankDay(data,d,off)[0];
     return '<button class="day" data-d="'+d+'" aria-pressed="'+(d===day)+'"><b>'+esc(dayName(d))+'</b><strong>'+(b?b.score+' %':'–')+'</strong><span>'+(b?esc(b.area.name):'keine Daten')+'</span></button>';
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="msg"><p>'+(!AREAS.some(dabei)?'Von diesem Startort ist kein Gebiet in 4 Stunden zu erreichen.':AREAS.filter(dabei).every(a=>off.includes(a.id))?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
+  if(!list.length) h+='<div class="msg"><p>'+(!AREAS.some(dabei)?'In '+fahrt(maxFahrt)+' Fahrt ist kein Gebiet erreichbar.'+(maxFahrt<240?' Stell den Regler oben höher.':''):AREAS.filter(dabei).every(a=>off.includes(a.id))?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
   else{
     const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
     const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
@@ -603,10 +605,15 @@ async function load(force){
 }
 /* Startort: Fahrzeiten über OSRM, bei Ausfall grob aus der Luftlinie. Gespeichert werden nur Name und Fahrzeiten */
 const STANDARD = AREAS.map(a=>a.min);
+/* Regler: beim Ziehen laufen nur Beschriftung und Anzahl mit, gerechnet wird beim Loslassen */
+{const v=store.get('ski-weit'); if(v>=60&&v<=240) maxFahrt=v}
+function zeigeWeite(){$('weit').value=maxFahrt; $('weitwert').textContent=fahrt(maxFahrt); $('weit').setAttribute('aria-valuetext',fahrt(maxFahrt)); const n=AREAS.filter(dabei).length; $('weitzahl').textContent=n===1?'1 Gebiet':n+' Gebiete'}
+$('weit').oninput=()=>{maxFahrt=+$('weit').value; zeigeWeite()};
+$('weit').onchange=()=>{store.set('ski-weit',maxFahrt); alle=false; zeigeWahl(); if(data) render()};
 const LUFT0=29, LUFT1=.82;   /* Minuten = 29 + 0,82 je km Luftlinie, angepasst an 198 Strecken aus Bayern, im Mittel 13 Minuten daneben */
 function setzeStart(s){
   const ok=s&&s.m&&AREAS.every(a=>s.m[a.id]>=0);
-  AREAS.forEach((a,i)=>{a.min=ok?s.m[a.id]:STANDARD[i]}); zeigeWahl();
+  AREAS.forEach((a,i)=>{a.min=ok?s.m[a.id]:STANDARD[i]}); zeigeWahl(); zeigeWeite();
   $('startname').textContent=ok?s.n:'Standard-Startort'; $('startweg').hidden=!ok; $('startbox').open=!ok;
   if(data) render();
 }
