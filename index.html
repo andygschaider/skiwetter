@@ -70,7 +70,7 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #ort{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 #startbox p{margin:12px 0 0;font-size:.8125rem}.zurueck{background:none;border:0;padding:12px 0 0;color:inherit;text-decoration:underline;font-size:.875rem}
 #weite{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 4px;font-size:.9375rem}
-#weite b{font-variant-numeric:tabular-nums}#weitzahl{color:var(--mute);font-size:.875rem;font-variant-numeric:tabular-nums}#weit{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--pine)}
+#weite[hidden]{display:none}#weite b{font-variant-numeric:tabular-nums}#weitzahl{color:var(--mute);font-size:.875rem;font-variant-numeric:tabular-nums}#weit{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--pine)}
 #startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
 .ebenen{display:flex;gap:6px;margin:0 0 10px}
 .ebenen button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:10px 6px;font-size:.9375rem;font-weight:600}
@@ -119,13 +119,14 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
 <main>
   <h1>Wo fahren wir Ski?</h1>
   <p class="stand" id="stand" role="status">Wetterdaten werden geladen …</p>
-  <details id="startbox"><summary>Losfahrzeiten ab <span id="startname">Standard-Startort</span></summary>
+  <details id="startbox"><summary><span id="startvor">Von wo fährst du los?</span><span id="startname"></span></summary>
+    <p id="startwarum">Dann siehst du die besten Skigebiete in deiner Reichweite und wann du losfahren musst.</p>
     <button class="btn" id="geo" type="button">Meinen Standort verwenden</button>
     <form id="ortform"><label for="ort">Oder Ort bzw. Postleitzahl eingeben</label><div><input id="ort" type="text" autocomplete="postal-code" enterkeyhint="go" maxlength="60"><button class="btn" type="submit">Übernehmen</button></div></form>
-    <button class="zurueck" id="startweg" type="button" hidden>Zurück zum Standard-Startort</button>
+    <button class="zurueck" id="startweg" type="button" hidden>Startort löschen</button>
     <p>Dein Standort geht auf etwa 1 km gerundet an den Routendienst von OpenStreetMap. Die App merkt sich nur die Fahrzeiten, und nur auf diesem Gerät.</p>
   </details>
-  <div id="weite"><label for="weit">Fahrzeit bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
+  <div id="weite" hidden><label for="weit">Fahrzeit bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
   <p id="startinfo" class="quelle" role="status"></p>
   <div id="app"></div>
   <section id="kartebox" hidden>
@@ -160,78 +161,78 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script id="core">
-/* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten ab dem Standard-Startort, p = Talort als Ziel der Anfahrt,
+/* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, p = Talort als Ziel der Anfahrt (die Fahrzeit min kommt erst mit dem gewählten Startort dazu),
    bf = Name in der Bergfex-Adresse, st = Schneemessstation des Lawinenwarndienstes Tirol (leer = Schätzung aus dem Wettermodell),
    lw = Lawinenregion. */
 const AREAS = [
-  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, min:100, p:[47.504,12.191], bf:'soell', st:'Norderbergalm', lw:'AT-07-17-02'},
-  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, min:120, p:[47.446,12.391], bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-17-02'},
-  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, min:120, p:[47.411,12.034], bf:'wildschoenau', st:'Alpbach Wiedersberger Horn', lw:'AT-07-17-01'},
-  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, min:125, p:[47.291,11.874], bf:'hochzillertal', st:'Sonntagsköpfl', lw:'AT-07-16'},
-  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, min:130, p:[47.234,11.882], bf:'zell-am-ziller', st:'Wilde Krimml', lw:'AT-07-17-01'},
-  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, min:120, p:[47.584,12.569], bf:'waidring-steinplatte', st:'', lw:'AT-05-21'},
-  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, min:120, p:[47.522,12.429], bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-18'},
-  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, min:115, p:[47.587,12.693], bf:'lofer', st:'', lw:'AT-05-21'},
-  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, min:130, p:[47.483,11.092], bf:'garmisch-partenkirchen', st:'Puitegg', lw:'DE-BY-30'},
-  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, min:95, p:[47.678,12.036], bf:'sudelfeld-bayrischzell', st:'Ackernalm', lw:'DE-BY-43'},
-  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, min:100, p:[47.675,11.555], bf:'brauneck-lenggries', st:'', lw:'DE-BY-41'},
-  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, min:125, p:[47.528,11.706], bf:'christlum', st:'Erfurter Hütte', lw:'AT-07-04-02'},
-  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, min:105, p:[47.67,12.406], bf:'koessen', st:'Griesneralm LWD', lw:'AT-07-06'},
-  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, min:120, p:[47.343,11.847], bf:'fuegen-spieljoch', st:'Loassattel', lw:'AT-07-16'},
-  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, min:100, p:[47.665,11.885], bf:'spitzingsee-tegernsee', st:'Ackernalm', lw:'DE-BY-42'},
-  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, min:130, p:[47.501,12.55], bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos', lw:'AT-07-06'},
-  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, min:135, p:[47.476,12.545], bf:'fieberbrunn', st:'Hochhörndl', lw:'AT-07-18'},
-  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, min:130, p:[47.486,13.272], bf:'werfenweng', st:'', lw:'AT-05-16'},
-  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, min:140, p:[47.27,11.776], bf:'hochfuegen', st:'Sonntagsköpfl', lw:'AT-07-16'},
-  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, min:140, p:[47.405,12.903], bf:'hochkoenig-maria-alm-dienten-muehlbach', st:'', lw:'AT-05-13'},
-  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, min:140, p:[47.588,13.461], bf:'russbach', st:'', lw:'AT-05-16'},
-  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, min:140, p:[47.258,11.534], bf:'glungezer', st:'Mölsjoch', lw:'AT-07-15'},
-  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, min:140, p:[47.458,10.971], bf:'zugspitzbahn', st:'', lw:'DE-BY-30'},
-  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, min:145, p:[47.167,11.864], bf:'mayrhofen', st:'Penken', lw:'AT-07-16'},
-  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, min:145, p:[47.344,13.392], bf:'flachau', st:'', lw:'AT-05-08'},
-  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, min:145, p:[47.301,13.397], bf:'kleinarl-flachauwinkl', st:'', lw:'AT-05-08'},
-  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, min:145, p:[47.375,13.491], bf:'radstadt-altenmarkt', st:'', lw:'AT-05-08'},
-  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, min:145, p:[47.451,13.514], bf:'filzmoos', st:'', lw:'AT-05-12'},
-  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, min:145, p:[47.231,11.408], bf:'innsbruck-igls-patscherkofel', st:'', lw:'AT-07-15'},
-  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, min:150, p:[47.237,13.201], bf:'grossarl', st:'', lw:'AT-05-09'},
-  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, min:150, p:[47.325,12.795], bf:'schmittenhoehe-zellamsee', st:'', lw:'AT-05-14'},
-  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, p:[47.391,12.636], bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
-  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, p:[46.969,10.871], bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'},
-  {id:'lerm', name:'Lermoos Grubigstein', lat:47.385, lon:10.855, berg:2100, tal:1004, km:27, min:140, p:[47.399,10.888], bf:'lermoos', st:'Grubigstein Schneestation', lw:'AT-07-02-02'},
-  {id:'ehrw', name:'Ehrwalder Alm', lat:47.383, lon:10.965, berg:1923, tal:1112, km:28, min:140, p:[47.399,10.921], bf:'ehrwald', st:'', lw:'AT-07-03'},
-  {id:'berw', name:'Berwang', lat:47.405, lon:10.745, berg:1743, tal:1079, km:35, min:155, p:[47.391,10.755], bf:'berwang', st:'Berwang', lw:'AT-07-02-02'},
-  {id:'ross', name:'Seefeld Rosshütte', lat:47.343, lon:11.233, berg:2064, tal:1230, km:19, min:145, p:[47.329,11.187], bf:'seefeld-rosshuette', st:'', lw:'AT-07-04-01'},
-  {id:'kueh', name:'Kühtai', lat:47.205, lon:11.015, berg:2520, tal:1938, km:49, min:175, p:[47.214,11.023], bf:'kuehtai', st:'Kühtai Längental', lw:'AT-07-14-02'},
-  {id:'oetz', name:'Hochoetz', lat:47.213, lon:10.935, berg:2272, tal:1410, km:38, min:175, p:[47.203,10.897], bf:'oetz-hochoetz', st:'', lw:'AT-07-14-02'},
-  {id:'stub', name:'Stubaier Gletscher', lat:46.985, lon:11.115, berg:3210, tal:1695, km:65, min:185, p:[47.012,11.156], bf:'stubaier-gletscher', st:'Eissee', lw:'AT-07-22'},
-  {id:'lizum', name:'Axamer Lizum', lat:47.185, lon:11.285, berg:2340, tal:1560, km:41, min:170, p:[47.194,11.303], bf:'axamer-lizum', st:'Speicherteich Axamer Lizum', lw:'AT-07-14-04'},
-  {id:'schlick', name:'Schlick 2000', lat:47.145, lon:11.305, berg:2240, tal:1000, km:25, min:155, p:[47.153,11.349], bf:'schlick', st:'Schlicker Alm', lw:'AT-07-14-04'},
-  {id:'bergal', name:'Bergeralm Steinach', lat:47.075, lon:11.435, berg:2180, tal:1048, km:29, min:160, p:[47.091,11.467], bf:'bergeralm', st:'', lw:'AT-07-22'},
-  {id:'hzeig', name:'Hochzeiger', lat:47.14, lon:10.82, berg:2488, tal:1450, km:54, min:190, p:[47.151,10.747], bf:'hochzeiger', st:'', lw:'AT-07-14-02'},
-  {id:'soeld', name:'Sölden', lat:46.965, lon:10.96, berg:3340, tal:1350, km:144, min:210, p:[46.967,11.007], bf:'soelden', st:'Giggijoch', lw:'AT-07-20'},
-  {id:'sfl', name:'Serfaus-Fiss-Ladis', lat:47.045, lon:10.57, berg:2828, tal:1200, km:186, min:205, p:[47.057,10.617], bf:'serfaus-fiss-ladis', st:'Fiss Schneestation', lw:'AT-07-13'},
-  {id:'see', name:'See im Paznaun', lat:47.06, lon:10.44, berg:2570, tal:1040, km:44, min:200, p:[47.083,10.467], bf:'see', st:'Medrig-Zeinis', lw:'AT-07-13'},
-  {id:'kappl', name:'Kappl', lat:47.04, lon:10.35, berg:2690, tal:1175, km:45, min:210, p:[47.063,10.376], bf:'kappl', st:'Kappl Sinsenergampen', lw:'AT-07-13'},
-  {id:'ischgl', name:'Ischgl', lat:46.97, lon:10.32, berg:2872, tal:1360, km:239, min:220, p:[47.012,10.291], bf:'silvretta-arena-ischgl-samnaun', st:'Nachtweide', lw:'AT-07-13'},
-  {id:'arlb', name:'St. Anton (Ski Arlberg)', lat:47.135, lon:10.25, berg:2811, tal:1304, km:301, min:210, p:[47.129,10.266], bf:'stanton-stchristoph', st:'Kapall Schneestation', lw:'AT-07-07'},
-  {id:'hintx', name:'Hintertuxer Gletscher', lat:47.065, lon:11.665, berg:3250, tal:1500, km:64, min:165, p:[47.115,11.682], bf:'hintertux', st:'Tuxerjoch Schneestation', lw:'AT-07-23-02'},
-  {id:'obert', name:'Obertauern', lat:47.25, lon:13.56, berg:2313, tal:1630, km:100, min:155, p:[47.249,13.557], bf:'obertauern', st:'', lw:'AT-05-04'},
-  {id:'wildk', name:'Wildkogel', lat:47.285, lon:12.3, berg:2150, tal:820, km:75, min:170, p:[47.252,12.276], bf:'wildkogel', st:'', lw:'AT-05-15'},
-  {id:'kitzst', name:'Kitzsteinhorn Kaprun', lat:47.195, lon:12.685, berg:3029, tal:768, km:63, min:160, p:[47.271,12.757], bf:'kitzsteinhorn-kaprun', st:'', lw:'AT-05-10'},
-  {id:'gast', name:'Gastein (Schlossalm-Stubnerkogel)', lat:47.13, lon:13.06, berg:2300, tal:860, km:83, min:180, p:[47.16,13.095], bf:'badhofgastein', st:'', lw:'AT-05-05'},
-  {id:'katsch', name:'Katschberg', lat:47.06, lon:13.6, berg:2220, tal:1066, km:80, min:175, p:[47.059,13.616], bf:'katschberg', st:'', lw:'AT-05-03'},
-  {id:'zauch', name:'Zauchensee', lat:47.285, lon:13.45, berg:2176, tal:1000, km:45, min:140, p:[47.379,13.418], bf:'zauchensee', st:'', lw:'AT-05-08'},
-  {id:'raur', name:'Rauris', lat:47.21, lon:12.97, berg:2175, tal:950, km:33, min:165, p:[47.229,12.994], bf:'rauris', st:'', lw:'AT-05-09'},
-  {id:'speier', name:'Großeck-Speiereck', lat:47.155, lon:13.64, berg:2338, tal:1095, km:50, min:175, p:[47.134,13.68], bf:'grosseck-speiereck', st:'', lw:'AT-05-02'},
-  {id:'weiss', name:'Weißsee Gletscherwelt', lat:47.135, lon:12.63, berg:2600, tal:1482, km:23, min:200, p:[47.171,12.626], bf:'uttendorf-weissee', st:'', lw:'AT-05-06'},
-  {id:'fell', name:'Fellhorn-Kanzelwand', lat:47.34, lon:10.22, berg:1967, tal:920, km:36, min:185, p:[47.352,10.265], bf:'fellhorn', st:'', lw:'DE-BY-12'},
-  {id:'nebel', name:'Nebelhorn', lat:47.42, lon:10.34, berg:2224, tal:828, km:13, min:185, p:[47.371,10.312], bf:'nebelhorn-oberstdorf', st:'', lw:'DE-BY-12'},
-  {id:'oberj', name:'Oberjoch', lat:47.505, lon:10.425, berg:1559, tal:1130, km:32, min:160, p:[47.516,10.406], bf:'oberjoch-bad-hindelang', st:'', lw:'DE-BY-12'},
-  {id:'ofter', name:'Ofterschwang', lat:47.49, lon:10.2, berg:1405, tal:880, km:17, min:165, p:[47.5,10.24], bf:'ofterschwang-hoernergruppe', st:'', lw:'DE-BY-11'},
-  {id:'bolst', name:'Bolsterlang', lat:47.455, lon:10.185, berg:1665, tal:894, km:17, min:180, p:[47.462,10.212], bf:'bolsterlang-hoernergruppe', st:'', lw:'DE-BY-11'},
-  {id:'balder', name:'Balderschwang', lat:47.46, lon:10.1, berg:1500, tal:1000, km:41, min:195, p:[47.435,10.121], bf:'balderschwang-hochschelpenlifte', st:'', lw:'DE-BY-11'},
-  {id:'schlad', name:'Schladming (4 Berge)', lat:47.37, lon:13.72, berg:2015, tal:745, km:123, min:155, p:[47.394,13.687], bf:'schladming-planai', st:'', lw:'AT-06-04-01'},
-  {id:'wendel', name:'Wendelstein', lat:47.7, lon:12.01, berg:1723, tal:791, km:11, min:95, p:[47.686,11.988], bf:'wendelstein-bayrischzell', st:'', lw:'DE-BY-43'}
+  {id:'soell', name:'SkiWelt / Söll', lat:47.467, lon:12.204, berg:1829, tal:703, km:275, p:[47.504,12.191], bf:'soell', st:'Norderbergalm', lw:'AT-07-17-02'},
+  {id:'kitz', name:'Kitzbühel', lat:47.420, lon:12.360, berg:2000, tal:800, km:188, p:[47.446,12.391], bf:'kitzbuehel-kirchberg', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-17-02'},
+  {id:'wild', name:'Alpbachtal Wildschönau', lat:47.395, lon:11.990, berg:2025, tal:650, km:98, p:[47.411,12.034], bf:'wildschoenau', st:'Alpbach Wiedersberger Horn', lw:'AT-07-17-01'},
+  {id:'hochz', name:'Hochzillertal', lat:47.275, lon:11.820, berg:2500, tal:600, km:89, p:[47.291,11.874], bf:'hochzillertal', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'arena', name:'Zillertal Arena', lat:47.235, lon:11.950, berg:2500, tal:580, km:150, p:[47.234,11.882], bf:'zell-am-ziller', st:'Wilde Krimml', lw:'AT-07-17-01'},
+  {id:'steinpl', name:'Steinplatte', lat:47.604, lon:12.583, berg:1900, tal:1100, km:42, p:[47.584,12.569], bf:'waidring-steinplatte', st:'', lw:'AT-05-21'},
+  {id:'stjoh', name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670, km:40, p:[47.522,12.429], bf:'stjohann-tirol', st:'Kitzbüheler Horn Schneestation', lw:'AT-07-18'},
+  {id:'lofer', name:'Almenwelt Lofer', lat:47.600, lon:12.660, berg:1747, tal:640, km:46, p:[47.587,12.693], bf:'lofer', st:'', lw:'AT-05-21'},
+  {id:'garm', name:'Garmisch-Classic', lat:47.445, lon:11.060, berg:2050, tal:740, km:40, p:[47.483,11.092], bf:'garmisch-partenkirchen', st:'Puitegg', lw:'DE-BY-30'},
+  {id:'sudel', name:'Sudelfeld', lat:47.675, lon:12.055, berg:1563, tal:850, km:32, p:[47.678,12.036], bf:'sudelfeld-bayrischzell', st:'Ackernalm', lw:'DE-BY-43'},
+  {id:'braun', name:'Brauneck', lat:47.664, lon:11.525, berg:1712, tal:700, km:31, p:[47.675,11.555], bf:'brauneck-lenggries', st:'', lw:'DE-BY-41'},
+  {id:'christ', name:'Christlum', lat:47.490, lon:11.665, berg:1800, tal:950, km:27, p:[47.528,11.706], bf:'christlum', st:'Erfurter Hütte', lw:'AT-07-04-02'},
+  {id:'koess', name:'Hochkössen', lat:47.635, lon:12.420, berg:1700, tal:600, km:22, p:[47.67,12.406], bf:'koessen', st:'Griesneralm LWD', lw:'AT-07-06'},
+  {id:'spielj', name:'Spieljoch', lat:47.330, lon:11.800, berg:2100, tal:650, km:21, p:[47.343,11.847], bf:'fuegen-spieljoch', st:'Loassattel', lw:'AT-07-16'},
+  {id:'spitz', name:'Spitzingsee', lat:47.655, lon:11.870, berg:1580, tal:1000, km:14, p:[47.665,11.885], bf:'spitzingsee-tegernsee', st:'Ackernalm', lw:'DE-BY-42'},
+  {id:'buchen', name:'Buchensteinwand', lat:47.500, lon:12.600, berg:1456, tal:830, km:21, p:[47.501,12.55], bf:'pillersee-hochfilzen', st:'Fieberbrunn-Reckmoos', lw:'AT-07-06'},
+  {id:'fieber', name:'Fieberbrunn (Skicircus)', lat:47.440, lon:12.560, berg:2020, tal:800, km:270, p:[47.476,12.545], bf:'fieberbrunn', st:'Hochhörndl', lw:'AT-07-18'},
+  {id:'werfen', name:'Werfenweng', lat:47.450, lon:13.290, berg:1836, tal:900, km:29, p:[47.486,13.272], bf:'werfenweng', st:'', lw:'AT-05-16'},
+  {id:'hochf', name:'Hochfügen', lat:47.262, lon:11.825, berg:2500, tal:1500, km:89, p:[47.27,11.776], bf:'hochfuegen', st:'Sonntagsköpfl', lw:'AT-07-16'},
+  {id:'hochkoe', name:'Hochkönig', lat:47.390, lon:13.050, berg:1900, tal:800, km:120, p:[47.405,12.903], bf:'hochkoenig-maria-alm-dienten-muehlbach', st:'', lw:'AT-05-13'},
+  {id:'dachst', name:'Dachstein West', lat:47.560, lon:13.460, berg:1620, tal:780, km:51, p:[47.588,13.461], bf:'russbach', st:'', lw:'AT-05-16'},
+  {id:'glung', name:'Glungezer', lat:47.215, lon:11.510, berg:2304, tal:920, km:23, p:[47.258,11.534], bf:'glungezer', st:'Mölsjoch', lw:'AT-07-15'},
+  {id:'zugsp', name:'Zugspitze', lat:47.410, lon:10.980, berg:2720, tal:2000, km:17, p:[47.458,10.971], bf:'zugspitzbahn', st:'', lw:'DE-BY-30'},
+  {id:'mayrh', name:'Mayrhofen', lat:47.170, lon:11.820, berg:2500, tal:630, km:142, p:[47.167,11.864], bf:'mayrhofen', st:'Penken', lw:'AT-07-16'},
+  {id:'flachau', name:'Flachau (Snow Space)', lat:47.327, lon:13.349, berg:2000, tal:950, km:121, p:[47.344,13.392], bf:'flachau', st:'', lw:'AT-05-08'},
+  {id:'shuttle', name:'Shuttleberg Flachauwinkl', lat:47.280, lon:13.360, berg:1980, tal:980, km:28, p:[47.301,13.397], bf:'kleinarl-flachauwinkl', st:'', lw:'AT-05-08'},
+  {id:'radst', name:'Radstadt / Altenmarkt', lat:47.360, lon:13.460, berg:1570, tal:856, km:17, p:[47.375,13.491], bf:'radstadt-altenmarkt', st:'', lw:'AT-05-08'},
+  {id:'filz', name:'Filzmoos', lat:47.430, lon:13.500, berg:1645, tal:1057, km:20, p:[47.451,13.514], bf:'filzmoos', st:'', lw:'AT-05-12'},
+  {id:'patsch', name:'Patscherkofel', lat:47.210, lon:11.460, berg:2248, tal:900, km:19, p:[47.231,11.408], bf:'innsbruck-igls-patscherkofel', st:'', lw:'AT-07-15'},
+  {id:'gross', name:'Großarltal', lat:47.240, lon:13.160, berg:2033, tal:920, km:68, p:[47.237,13.201], bf:'grossarl', st:'', lw:'AT-05-09'},
+  {id:'schmit', name:'Schmittenhöhe', lat:47.330, lon:12.740, berg:1965, tal:757, km:77, p:[47.325,12.795], bf:'schmittenhoehe-zellamsee', st:'', lw:'AT-05-14'},
+  {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, p:[47.391,12.636], bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
+  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, p:[46.969,10.871], bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'},
+  {id:'lerm', name:'Lermoos Grubigstein', lat:47.385, lon:10.855, berg:2100, tal:1004, km:27, p:[47.399,10.888], bf:'lermoos', st:'Grubigstein Schneestation', lw:'AT-07-02-02'},
+  {id:'ehrw', name:'Ehrwalder Alm', lat:47.383, lon:10.965, berg:1923, tal:1112, km:28, p:[47.399,10.921], bf:'ehrwald', st:'', lw:'AT-07-03'},
+  {id:'berw', name:'Berwang', lat:47.405, lon:10.745, berg:1743, tal:1079, km:35, p:[47.391,10.755], bf:'berwang', st:'Berwang', lw:'AT-07-02-02'},
+  {id:'ross', name:'Seefeld Rosshütte', lat:47.343, lon:11.233, berg:2064, tal:1230, km:19, p:[47.329,11.187], bf:'seefeld-rosshuette', st:'', lw:'AT-07-04-01'},
+  {id:'kueh', name:'Kühtai', lat:47.205, lon:11.015, berg:2520, tal:1938, km:49, p:[47.214,11.023], bf:'kuehtai', st:'Kühtai Längental', lw:'AT-07-14-02'},
+  {id:'oetz', name:'Hochoetz', lat:47.213, lon:10.935, berg:2272, tal:1410, km:38, p:[47.203,10.897], bf:'oetz-hochoetz', st:'', lw:'AT-07-14-02'},
+  {id:'stub', name:'Stubaier Gletscher', lat:46.985, lon:11.115, berg:3210, tal:1695, km:65, p:[47.012,11.156], bf:'stubaier-gletscher', st:'Eissee', lw:'AT-07-22'},
+  {id:'lizum', name:'Axamer Lizum', lat:47.185, lon:11.285, berg:2340, tal:1560, km:41, p:[47.194,11.303], bf:'axamer-lizum', st:'Speicherteich Axamer Lizum', lw:'AT-07-14-04'},
+  {id:'schlick', name:'Schlick 2000', lat:47.145, lon:11.305, berg:2240, tal:1000, km:25, p:[47.153,11.349], bf:'schlick', st:'Schlicker Alm', lw:'AT-07-14-04'},
+  {id:'bergal', name:'Bergeralm Steinach', lat:47.075, lon:11.435, berg:2180, tal:1048, km:29, p:[47.091,11.467], bf:'bergeralm', st:'', lw:'AT-07-22'},
+  {id:'hzeig', name:'Hochzeiger', lat:47.14, lon:10.82, berg:2488, tal:1450, km:54, p:[47.151,10.747], bf:'hochzeiger', st:'', lw:'AT-07-14-02'},
+  {id:'soeld', name:'Sölden', lat:46.965, lon:10.96, berg:3340, tal:1350, km:144, p:[46.967,11.007], bf:'soelden', st:'Giggijoch', lw:'AT-07-20'},
+  {id:'sfl', name:'Serfaus-Fiss-Ladis', lat:47.045, lon:10.57, berg:2828, tal:1200, km:186, p:[47.057,10.617], bf:'serfaus-fiss-ladis', st:'Fiss Schneestation', lw:'AT-07-13'},
+  {id:'see', name:'See im Paznaun', lat:47.06, lon:10.44, berg:2570, tal:1040, km:44, p:[47.083,10.467], bf:'see', st:'Medrig-Zeinis', lw:'AT-07-13'},
+  {id:'kappl', name:'Kappl', lat:47.04, lon:10.35, berg:2690, tal:1175, km:45, p:[47.063,10.376], bf:'kappl', st:'Kappl Sinsenergampen', lw:'AT-07-13'},
+  {id:'ischgl', name:'Ischgl', lat:46.97, lon:10.32, berg:2872, tal:1360, km:239, p:[47.012,10.291], bf:'silvretta-arena-ischgl-samnaun', st:'Nachtweide', lw:'AT-07-13'},
+  {id:'arlb', name:'St. Anton (Ski Arlberg)', lat:47.135, lon:10.25, berg:2811, tal:1304, km:301, p:[47.129,10.266], bf:'stanton-stchristoph', st:'Kapall Schneestation', lw:'AT-07-07'},
+  {id:'hintx', name:'Hintertuxer Gletscher', lat:47.065, lon:11.665, berg:3250, tal:1500, km:64, p:[47.115,11.682], bf:'hintertux', st:'Tuxerjoch Schneestation', lw:'AT-07-23-02'},
+  {id:'obert', name:'Obertauern', lat:47.25, lon:13.56, berg:2313, tal:1630, km:100, p:[47.249,13.557], bf:'obertauern', st:'', lw:'AT-05-04'},
+  {id:'wildk', name:'Wildkogel', lat:47.285, lon:12.3, berg:2150, tal:820, km:75, p:[47.252,12.276], bf:'wildkogel', st:'', lw:'AT-05-15'},
+  {id:'kitzst', name:'Kitzsteinhorn Kaprun', lat:47.195, lon:12.685, berg:3029, tal:768, km:63, p:[47.271,12.757], bf:'kitzsteinhorn-kaprun', st:'', lw:'AT-05-10'},
+  {id:'gast', name:'Gastein (Schlossalm-Stubnerkogel)', lat:47.13, lon:13.06, berg:2300, tal:860, km:83, p:[47.16,13.095], bf:'badhofgastein', st:'', lw:'AT-05-05'},
+  {id:'katsch', name:'Katschberg', lat:47.06, lon:13.6, berg:2220, tal:1066, km:80, p:[47.059,13.616], bf:'katschberg', st:'', lw:'AT-05-03'},
+  {id:'zauch', name:'Zauchensee', lat:47.285, lon:13.45, berg:2176, tal:1000, km:45, p:[47.379,13.418], bf:'zauchensee', st:'', lw:'AT-05-08'},
+  {id:'raur', name:'Rauris', lat:47.21, lon:12.97, berg:2175, tal:950, km:33, p:[47.229,12.994], bf:'rauris', st:'', lw:'AT-05-09'},
+  {id:'speier', name:'Großeck-Speiereck', lat:47.155, lon:13.64, berg:2338, tal:1095, km:50, p:[47.134,13.68], bf:'grosseck-speiereck', st:'', lw:'AT-05-02'},
+  {id:'weiss', name:'Weißsee Gletscherwelt', lat:47.135, lon:12.63, berg:2600, tal:1482, km:23, p:[47.171,12.626], bf:'uttendorf-weissee', st:'', lw:'AT-05-06'},
+  {id:'fell', name:'Fellhorn-Kanzelwand', lat:47.34, lon:10.22, berg:1967, tal:920, km:36, p:[47.352,10.265], bf:'fellhorn', st:'', lw:'DE-BY-12'},
+  {id:'nebel', name:'Nebelhorn', lat:47.42, lon:10.34, berg:2224, tal:828, km:13, p:[47.371,10.312], bf:'nebelhorn-oberstdorf', st:'', lw:'DE-BY-12'},
+  {id:'oberj', name:'Oberjoch', lat:47.505, lon:10.425, berg:1559, tal:1130, km:32, p:[47.516,10.406], bf:'oberjoch-bad-hindelang', st:'', lw:'DE-BY-12'},
+  {id:'ofter', name:'Ofterschwang', lat:47.49, lon:10.2, berg:1405, tal:880, km:17, p:[47.5,10.24], bf:'ofterschwang-hoernergruppe', st:'', lw:'DE-BY-11'},
+  {id:'bolst', name:'Bolsterlang', lat:47.455, lon:10.185, berg:1665, tal:894, km:17, p:[47.462,10.212], bf:'bolsterlang-hoernergruppe', st:'', lw:'DE-BY-11'},
+  {id:'balder', name:'Balderschwang', lat:47.46, lon:10.1, berg:1500, tal:1000, km:41, p:[47.435,10.121], bf:'balderschwang-hochschelpenlifte', st:'', lw:'DE-BY-11'},
+  {id:'schlad', name:'Schladming (4 Berge)', lat:47.37, lon:13.72, berg:2015, tal:745, km:123, p:[47.394,13.687], bf:'schladming-planai', st:'', lw:'AT-06-04-01'},
+  {id:'wendel', name:'Wendelstein', lat:47.7, lon:12.01, berg:1723, tal:791, km:11, p:[47.686,11.988], bf:'wendelstein-bayrischzell', st:'', lw:'DE-BY-43'}
 ];
 /* Zeiten in Minuten nach Mitternacht: um 8:30 auf der Piste, 15 Minuten zum Parken und Umziehen, nie vor 5:30 losfahren */
 const ZIEL = 8*60+30, PUFFER = 15, FRUEH = 5*60+30;
@@ -394,6 +395,7 @@ function dayName(d,long){
 }
 function render(){
   const days=dayList(), app=$('app');
+  if(!gewaehlt){app.innerHTML=''; $('liste').innerHTML=''; $('kartebox').hidden=$('pickbox').hidden=true; stopp(); return}
   if(!days.length){return fail('Die gespeicherten Daten sind zu alt.');}
   if(!days.includes(day)) day = days[0]===now().date && now().hour>=8 && days[1] ? days[1] : days[0];
   const list=rankDay(data,day,off);
@@ -604,7 +606,7 @@ async function load(force){
   }
 }
 /* Startort: Fahrzeiten über OSRM, bei Ausfall grob aus der Luftlinie. Gespeichert werden nur Name und Fahrzeiten */
-const STANDARD = AREAS.map(a=>a.min);
+let gewaehlt=false;
 /* Regler: beim Ziehen laufen nur Beschriftung und Anzahl mit, gerechnet wird beim Loslassen */
 {const v=store.get('ski-weit'); if(v>=60&&v<=240) maxFahrt=v}
 function zeigeWeite(){$('weit').value=maxFahrt; $('weitwert').textContent=fahrt(maxFahrt); $('weit').setAttribute('aria-valuetext',fahrt(maxFahrt)); const n=AREAS.filter(dabei).length; $('weitzahl').textContent=n===1?'1 Gebiet':n+' Gebiete'}
@@ -613,8 +615,8 @@ $('weit').onchange=()=>{store.set('ski-weit',maxFahrt); alle=false; zeigeWahl();
 const LUFT0=29, LUFT1=.82;   /* Minuten = 29 + 0,82 je km Luftlinie, angepasst an 198 Strecken aus Bayern, im Mittel 13 Minuten daneben */
 function setzeStart(s){
   const ok=s&&s.m&&AREAS.every(a=>s.m[a.id]>=0);
-  AREAS.forEach((a,i)=>{a.min=ok?s.m[a.id]:STANDARD[i]}); zeigeWahl(); zeigeWeite();
-  $('startname').textContent=ok?s.n:'Standard-Startort'; $('startweg').hidden=!ok; $('startbox').open=!ok;
+  gewaehlt=!!ok; AREAS.forEach(a=>{a.min=ok?s.m[a.id]:Infinity}); zeigeWahl(); zeigeWeite();
+  $('startvor').textContent=ok?'Losfahrzeiten ab ':'Von wo fährst du los?'; $('startname').textContent=ok?s.n:''; $('startwarum').hidden=!!ok; $('weite').hidden=!ok; $('startweg').hidden=!ok; $('startbox').open=!ok;
   if(data) render();
 }
 const luft=(a,b,c,d)=>{const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x))};
