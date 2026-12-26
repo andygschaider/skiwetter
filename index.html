@@ -93,7 +93,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
   <details id="pickbox" hidden><summary id="pickn">Gebiete auswählen</summary><p>Was du abwählst, wird auf diesem Gerät nicht mehr empfohlen.</p><div class="pick" id="pick"></div></details>
   <details>
     <summary>So entsteht der Spaßfaktor</summary>
-    <p>Jedes Gebiet bekommt je Tag 0 bis 100 %. Es zählen die Stunden von der Ankunft bis 16 Uhr, gerechnet mit Abfahrt um 6:15 Uhr. Blasse Stunden im Zeitstreifen liegen vor der Ankunft.</p>
+    <p>Jedes Gebiet bekommt je Tag 0 bis 100 %. Es zählen die Stunden von 8 bis 16 Uhr. „Losfahren“ ist so gerechnet, dass ihr um 8:30 Uhr auf der Piste steht, mit 15 Minuten zum Parken und Umziehen. Vor 5:30 Uhr geht es nie los. Wird es dadurch später, sind die verpassten Stunden im Zeitstreifen blass und zählen nicht.</p>
     <ul>
       <li>Sonne: bis 32 Punkte, volle Punktzahl ab 6 Stunden</li>
       <li>Wenig Niederschlag: bis 22 Punkte</li>
@@ -149,8 +149,8 @@ const AREAS = [
   {id:'saalb', name:'Saalbach', lat:47.375, lon:12.630, berg:2096, tal:840, km:270, min:155, bf:'saalbach-hinterglemm-leogang', st:'Hochhörndl', lw:'AT-05-14'},
   {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:41, min:220, bf:'pitztalergletscher', st:'Pitztaler Gletscher', lw:'AT-07-20'}
 ];
-/* Abfahrt daheim in Minuten nach Mitternacht (6:15 Uhr) */
-const ABFAHRT = 6*60+15;
+/* Zeiten in Minuten nach Mitternacht: um 8:30 auf der Piste, 15 Minuten zum Parken und Umziehen, nie vor 5:30 losfahren */
+const ZIEL = 8*60+30, PUFFER = 15, FRUEH = 5*60+30;
 const VARS = ['temperature_2m','precipitation','snowfall','sunshine_duration','wind_gusts_10m','freezing_level_height','snow_depth'];
 /* Werte gelten jeweils für die Stunde davor: 9:00 bis 16:00 deckt 8 bis 16 Uhr ab. */
 const HOURS = [9,10,11,12,13,14,15,16];
@@ -164,8 +164,9 @@ const sum = a => a.reduce((x,y)=>x+(y||0),0);
 const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
 const avg = a => sum(a)/a.length;
 
-const ankunft = a => ABFAHRT+a.min;
-const startStd = a => Math.max(8, Math.round(ankunft(a)/60));   /* ab dieser vollen Stunde zählt das Wetter */
+const los = a => Math.max(FRUEH, ZIEL-PUFFER-a.min);
+const aufPiste = a => los(a)+a.min+PUFFER;
+const startStd = a => Math.max(8, Math.floor(aufPiste(a)/60));   /* ab dieser vollen Stunde zählt das Wetter */
 
 /* Schneezustand auf Höhe z, geschätzt aus Temperatur, Tauwetter, Nachtfrost, Regen und Neuschnee.
    src = Temperaturreihe für diese Höhe, w = Wetterreihe des Gebiets, i0 = Index von 9:00, n0 = erste Stunde nach Ankunft */
@@ -215,7 +216,7 @@ function rankDay(data, day, off){
   return AREAS.map((a,i)=> off.includes(a.id) ? null : rate(a,data[i],data[i+n],day)).filter(Boolean).sort((a,b)=>b.score-a.score);
 }
 const fahrt = m => Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
-const info = a => 'Fahrt ca. '+fahrt(a.min)+', Ankunft '+uhr(ankunft(a))+', '+a.km+' km Pisten';
+const info = a => 'Losfahren um '+uhr(los(a))+' (Fahrt ca. '+fahrt(a.min)+(aufPiste(a)>ZIEL?', auf der Piste ab '+uhr(aufPiste(a)):'')+'), '+a.km+' km Pisten';
 const uhr = m => Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 const label = s => s>=90?'Traumtag':s>=75?'super':s>=60?'lohnt sich':s>=45?'geht so':s>=25?'eher mau':'lass es';
 const num = (x,d=0) => x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0}).replace('-','−');
@@ -233,7 +234,7 @@ const schneeText = r => r.oben===r.unten ? 'überall '+zt(r.oben) : 'oben '+zt(r
 const STUFE = ['','gering','mäßig','erheblich','groß','sehr groß'];
 /* Lohnt sich der Schnee direkt am Pistenrand? Bewertet nur den Schnee, die Lawinenstufe steht als Info daneben. decke = Schneedecke in cm */
 function daneben(r, decke){
-  const p = g => ({gut:0, kurz:'Lieber auf der Piste', grund:g});
+  const p = g => ({gut:0, kurz:'Auf der Piste bleiben', grund:g});
   if(r.oben==='hart' || r.oben==='erst hart, dann sulzig') return p('der Schnee daneben ist angefroren');
   if(r.oben!=='pulvrig' && r.oben!=='griffig') return p('der Schnee daneben ist schwer und nass');
   if(r.neu<10) return p('daneben liegt zu wenig frischer Schnee');
@@ -243,7 +244,7 @@ function daneben(r, decke){
 }
 /* lw = {n: Stufe, heute/alt: Stand der Meldung} oder null */
 const lwText = lw => !lw ? 'Lawinenstufe noch nicht bekannt' :
-  'Lawinenstufe '+(lw.alt?'zuletzt ':'')+lw.n+' ('+STUFE[lw.n]+')'+(lw.heute?', Stand heute':lw.alt?', neuer Bericht am Vorabend':'');
+  'Lawinenstufe '+(lw.alt?'zuletzt ':'')+lw.n+' ('+STUFE[lw.n]+')'+(lw.heute?' laut heutigem Bericht':lw.alt?', neuer Bericht am Vorabend':'');
 function reasons(r, all){
   const o = all.filter(x=>x!==r), out=[];
   const best = (f,min) => !o.length || o.every(x=>f(r)-f(x)>=min);
@@ -269,7 +270,7 @@ function shareText(day, list, url, dn){
   const b = list[0], L=['*Skifahren am '+d+'*'];
   L.push(b.score<45?'Eher kein guter Skitag. Am ehesten '+b.area.name+'.':'Empfehlung: '+b.area.name+', Spaßfaktor '+b.score+' %');
   L.push(info(b.area)+'.', reasons(b,list), 'Schnee voraussichtlich '+schneeText(b)+'.', dn.kurz+': '+dn.grund+'.', dn.lw+'.', hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
-  list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+' %): '+fahrt(r.area.min)+' Fahrt, '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
+  list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+' %): losfahren um '+uhr(los(r.area))+', '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
   if(url) L.push('', url);
   return L.join('\n');
 }
@@ -326,7 +327,7 @@ function render(){
       const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
       return '<article class="area"><header><h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
       '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
-      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd>'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
+      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!d.gut?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3&&d.gut?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
       '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
       '<div class="w2"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div><div><dt>Schneedecke</dt><dd>'+(sn?(sn.q[1]==='e'&&sn.q[2]==='s'?'ca. ':'')+num(sn.cm)+' cm':'unbekannt')+'</dd></div></dl>'+(sn?'<p class="quelle">Schneedecke aktuell '+esc(sn.q)+'</p>':'')+(w?'<p class="alert">'+esc(w)+'</p>':'')+
       '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Bergfex-Wetter</a><a target="_blank" rel="noopener" href="'+lwLink(r.area)+'">Lawinenbericht</a></p></article>';
