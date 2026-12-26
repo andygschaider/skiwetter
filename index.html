@@ -7,6 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Wo fahren wir Ski?</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 27 12 8l5 9 4-6 9 16z' fill='%231d4f63'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 :root{
   --bg:#e9eff1; --card:#fbfdfd; --ink:#12262e; --mute:#4f656e; --line:#cbd8dc;
@@ -57,6 +58,17 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 .strip i.vor{opacity:.3}
 .ticks{display:flex;justify-content:space-between;margin:0 12px;color:var(--mute);font-size:.6875rem;font-variant-numeric:tabular-nums}
 .ticks span{width:0;display:flex;justify-content:center}
+.nr{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:700;font-size:.875rem;line-height:1}
+.nr.gross{width:34px;height:34px;font-size:1.0625rem;border:2px solid #fff;box-shadow:0 1px 5px #0007}
+.g4{background:#1b7a43!important}.g3{background:#59720c!important}.g2{background:#a85f00!important}.g1{background:#a83b20!important}
+#kartebox{margin-bottom:22px}
+#karte{height:480px;border-radius:12px;border:1px solid var(--line);background:var(--line);z-index:0}
+.leaflet-container{font:inherit;font-size:.875rem;line-height:1.45}
+.blase{position:absolute;z-index:1100;width:max-content;max-width:min(310px,calc(100% - 16px));background:#fff;color:#12262e;border-radius:12px;padding:11px 14px;box-shadow:0 4px 18px #0005;pointer-events:none}
+.blase::after{content:"";position:absolute;left:var(--pfeil);width:14px;height:14px;background:#fff;transform:translateX(-50%) rotate(45deg)}
+.blase.auf::after{bottom:-6px}.blase.ab::after{top:-6px}
+.bt{display:block;font-size:1rem;margin-bottom:2px}
+@media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.75) saturate(.8)}}
 .rot{color:var(--warn);font-weight:600}
 .w3 .quelle{margin:2px 0 0}
 .quelle{margin:6px 0 0;color:var(--mute);font-size:.8125rem}
@@ -90,6 +102,12 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
   <h1>Wo fahren wir Ski?</h1>
   <p class="stand" id="stand" role="status">Wetterdaten werden geladen …</p>
   <div id="app"></div>
+  <section id="kartebox" hidden>
+    <h3 class="sec">Die 5 besten Gebiete auf der Karte</h3>
+    <p class="legend"><span><i class="g4"></i>ab 75 % Spaß</span><span><i class="g3"></i>60 bis 74 %</span><span><i class="g2"></i>45 bis 59 %</span><span><i class="g1"></i>unter 45 %</span></p>
+    <div id="karte"></div>
+  </section>
+  <div id="liste"></div>
   <details id="pickbox" hidden><summary id="pickn">Gebiete auswählen</summary><p>Was du abwählst, wird auf diesem Gerät nicht mehr empfohlen.</p><div class="pick" id="pick"></div></details>
   <details>
     <summary>So entsteht der Spaßfaktor</summary>
@@ -107,9 +125,10 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
     <p><b>Piste oder daneben?</b> Gemeint ist nur der Streifen direkt am Pistenrand. Bewertet wird allein der Schnee: Ist er frisch und tief genug oder angefroren, nass oder verblasen? Die Lawinenstufe steht als Info dabei und fließt nicht ein. Gesichert sind nur geöffnete Pisten und Skirouten, der Rand in der Regel nicht.</p>
     <p>Die Schneedecke ist Naturschnee im Gelände, beschneite Pisten haben oft mehr. Sie zählt nicht zum Spaßfaktor, ebenso wenig offene Lifte und Andrang. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend. Fahrzeiten sind Mittelwerte für samstags früh, bei Stau oder Schnee dauert es länger.</p>
   </details>
-  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
+  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Schneehöhen: <a href="https://lawinen.report/weather/stations">Lawinenwarndienst Tirol</a> (CC BY 4.0), Lawinenstufen: <a href="https://lawinen.report/">Lawinenwarndienste Tirol, Salzburg und Bayern</a>, Karte: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Spaßfaktor selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script id="core">
 /* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten,
    bf = Name in der Bergfex-Adresse, st = Schneemessstation des Lawinenwarndienstes Tirol (leer = Schätzung aus dem Wettermodell),
@@ -307,7 +326,7 @@ function dayName(d,long){
 }
 function render(){
   const days=dayList(), app=$('app');
-  if(!days.length){app.innerHTML='';return fail('Die gespeicherten Daten sind zu alt.');}
+  if(!days.length){return fail('Die gespeicherten Daten sind zu alt.');}
   if(!days.includes(day)) day = days[0]===now().date && now().hour>=8 && days[1] ? days[1] : days[0];
   const list=rankDay(data,day,off);
   let h='<p class="erkl"><b>Spaßfaktor</b>: Wie sehr lohnt sich der Skitag? 0 % heißt daheimbleiben, 100 % ist ein Traumtag.</p><div class="days" role="group" aria-label="Tag wählen">'+days.map(d=>{
@@ -321,11 +340,11 @@ function render(){
     h+='<section class="hero"><p class="lead">'+esc(dayName(day,true))+(b.score<45?': eher kein guter Skitag, am ehesten':': Empfehlung')+'</p><h2>'+esc(b.area.name)+'</h2><p class="lead">'+esc(info(b.area))+'</p><p class="fun"><strong>'+b.score+' %</strong> Spaßfaktor, '+label(b.score)+'</p>'+
       '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="why"><b>'+esc(dn(b).kurz)+'</b>: '+esc(dn(b).grund)+'. '+esc(dn(b).lw)+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
       '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:'',dn(b)))+'">In WhatsApp teilen</a></section>';
-    h+='<h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
+    h+='<!--liste--><h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
     const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
-    h+=(alle?list:list.slice(0,5)).map(r=>{
+    h+=(alle?list:list.slice(0,5)).map((r,nr)=>{
       const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
-      return '<article class="area"><header><h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
+      return '<article class="area"><header>'+(nr<5?'<span class="nr '+stufeFarbe(r.score)+'">'+(nr+1)+'</span>':'')+'<h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
       '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
       '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!d.gut?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3&&d.gut?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
       '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
@@ -334,9 +353,9 @@ function render(){
     }).join('')+(!alle&&list.length>5?'<button class="more" id="more">Alle '+list.length+' Gebiete zeigen</button>':'');
   }
   const x=document.querySelector('.days'), sx=x?x.scrollLeft:0;
-  app.innerHTML=h; document.querySelector('.days').scrollLeft=sx;
+  const [kopf,rest]=h.split('<!--liste-->'); app.innerHTML=kopf; $('liste').innerHTML=rest||''; zeigeKarte(list.slice(0,5)); document.querySelector('.days').scrollLeft=sx;
   app.querySelectorAll('.day').forEach(b=>b.onclick=()=>{day=b.dataset.d;render();app.querySelector('.day[aria-pressed=true]').focus({preventScroll:true})});
-  if($('more')) $('more').onclick=()=>{alle=true;const n=app.querySelectorAll('.area').length;render();const x=app.querySelectorAll('.area h4')[n];x.tabIndex=-1;x.focus({preventScroll:true})};
+  if($('more')) $('more').onclick=()=>{alle=true;const n=$('liste').querySelectorAll('.area').length;render();const x=$('liste').querySelectorAll('.area h4')[n];x.tabIndex=-1;x.focus({preventScroll:true})};
   $('pickbox').hidden=false; $('pickn').textContent='Gebiete auswählen ('+(AREAS.length-off.length)+' von '+AREAS.length+')';
 }
 $('pick').innerHTML=AREAS.map(a=>'<label><input type="checkbox" value="'+a.id+'"'+(off.includes(a.id)?'':' checked')+'>'+esc(a.name)+'</label>').join('');
@@ -361,6 +380,52 @@ async function ladeLawine(){
   })));
   if(data) render();
 }
+/* Karte mit den fünf besten Gebieten; ohne Kartenbibliothek bleibt sie einfach ausgeblendet */
+const stufeFarbe = s => s>=75?'g4':s>=60?'g3':s>=45?'g2':'g1';
+let karte=null, marken=[], fest=false;
+function blase(r,i){
+  const d=dn(r), sn=schnee(r.area);
+  return '<b class="bt">'+(i+1)+'. '+esc(r.area.name)+'</b><b>'+r.score+' % Spaß</b>, '+label(r.score)+'<br>Losfahren um '+uhr(los(r.area))+' (Fahrt '+fahrt(r.area.min)+')<br>'+
+    num(r.sun,1)+' h Sonne, '+(r.mm<0.3?'trocken':num(r.mm,1)+' mm Niederschlag')+'<br>Böen bis '+num(r.gust)+' km/h, Berg '+deg(r.t0)+' → '+deg(r.t1)+' °C<br>Schnee '+esc(schneeText(r))+
+    (sn?'<br>Schneedecke '+(sn.q.startsWith('gesch')?'ca. ':'')+num(sn.cm)+' cm':'')+'<br>'+esc(d.kurz);
+}
+function zeigeKarte(top){
+  const box=$('kartebox'); if(!window.L||!top.length){box.hidden=true;return}
+  box.hidden=false;
+  if(!karte){
+    const touch=!matchMedia('(hover:hover)').matches;
+    karte=L.map('karte',{scrollWheelZoom:false,dragging:!touch,zoomSnap:.25,fadeAnimation:false,zoomControl:false});
+    karte.attributionControl.setPrefix(false); L.control.zoom({position:'bottomleft',zoomInTitle:'Vergrößern',zoomOutTitle:'Verkleinern'}).addTo(karte);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(karte);
+    karte.on('zoomend',entzerren); karte.on('click zoomstart movestart',zu);
+  }
+  zu(); marken.forEach(m=>m.remove());
+  marken=top.map((r,i)=>{
+    const m=L.marker([r.area.lat,r.area.lon],{title:'',alt:(i+1)+'. '+r.area.name+', '+r.score+' % Spaß',keyboard:true,riseOnHover:true,zIndexOffset:(5-i)*100});
+    m.nr=i; m.farbe=stufeFarbe(r.score); m.setIcon(symbol(m,0)); m.addTo(karte);
+    m.on('click',()=>{const schon=fest===m; zu(); if(!schon){zeigeBlase(m,blase(r,i));fest=m}});
+    if(matchMedia('(hover:hover)').matches){m.on('mouseover',()=>{if(!fest)zeigeBlase(m,blase(r,i))});m.on('mouseout',()=>{if(!fest)zu()})}
+    return m;
+  });
+  karte.invalidateSize(); karte.fitBounds(L.latLngBounds(top.map(r=>[r.area.lat,r.area.lon])),{padding:[46,40],maxZoom:10.5,animate:false}); entzerren();
+}
+/* Sprechblase: klappt nach oben oder unten auf, je nachdem, wo mehr Platz ist, und bleibt im Kartenrahmen */
+function zu(){fest=false; const b=document.querySelector('.blase'); if(b) b.remove()}
+function zeigeBlase(m,html){
+  const k=$('karte'), alt=k.querySelector('.blase'); if(alt) alt.remove();
+  const p=karte.latLngToContainerPoint(m.getLatLng()), x=p.x+(m.dx||0), W=k.clientWidth, H=k.clientHeight;
+  const b=document.createElement('div'); b.className='blase'; b.setAttribute('role','status'); b.innerHTML=html; k.appendChild(b);
+  const w=b.offsetWidth, h=b.offsetHeight, oben=p.y>H-p.y, l=clamp(x-w/2,8,W-w-8);
+  b.classList.add(oben?'auf':'ab'); b.style.left=l+'px'; b.style.top=clamp(oben?p.y-27-h:p.y+27,6,H-h-6)+'px';
+  b.style.setProperty('--pfeil',clamp(x-l,16,w-16)+'px');
+}
+const symbol=(m,dx)=>L.divIcon({className:'',html:'<span class="nr gross '+m.farbe+'">'+(m.nr+1)+'</span>',iconSize:[34,34],iconAnchor:[17-dx,17]});
+/* Liegen Gebiete fast übereinander, rücken die Nummern nebeneinander */
+function entzerren(){
+  const da=[]; marken.forEach(m=>{const p=karte.latLngToContainerPoint(m.getLatLng()); let dx=0;
+    while(da.some(q=>Math.abs(q.x-p.x-dx)<34&&Math.abs(q.y-p.y)<34)) dx+=36;
+    da.push({x:p.x+dx,y:p.y}); if(dx!==(m.dx||0)){m.dx=dx;m.setIcon(symbol(m,dx))}});
+}
 async function ladeStationen(){
   try{
     const r=await fetch('https://static.avalanche.report/weather_stations/stations.geojson'); if(!r.ok) return;
@@ -371,7 +436,7 @@ async function ladeStationen(){
 }
 
 function stand(ts,old){$('stand').textContent=(old?'Keine Verbindung zum Wetterdienst. Letzter Stand: ':'Wetterdaten abgerufen: ')+new Date(ts).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr'}
-function fail(t){$('stand').textContent='Keine aktuellen Wetterdaten';$('app').innerHTML='<div class="msg"><p>'+esc(t)+' Prüfe deine Verbindung und versuche es noch einmal.</p><button class="btn" onclick="load(true)">Neu laden</button></div>'}
+function fail(t){$('liste').innerHTML='';$('kartebox').hidden=true;$('stand').textContent='Keine aktuellen Wetterdaten';$('app').innerHTML='<div class="msg"><p>'+esc(t)+' Prüfe deine Verbindung und versuche es noch einmal.</p><button class="btn" onclick="load(true)">Neu laden</button></div>'}
 async function load(force){
   const c=store.get('ski-daten'), key='3'+AREAS.map(a=>a.id).join(), ok=c&&c.key===key&&Array.isArray(c.data);
   if(ok&&!force&&Date.now()-c.ts<36e5){data=c.data;stand(c.ts);return render()}
