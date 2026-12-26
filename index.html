@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Wo fahren wir Ski?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 27 12 8l5 9 4-6 9 16z' fill='%231d4f63'/></svg>">
+<style>
+:root{
+  --bg:#e9eff1; --card:#fbfdfd; --ink:#12262e; --mute:#4f656e; --line:#cbd8dc;
+  --pine:#1d4f63; --on-pine:#f3f9fa; --pine-soft:#b9d3db;
+  --sun:#f2b632; --cloud:#b5c3c9; --snow:#5b8fd0; --rain:#7a5ba8; --warn:#a83b20;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1b20; --card:#18282f; --ink:#e6eff1; --mute:#9db1b8; --line:#2c4049;
+  --pine:#23596e; --on-pine:#f3f9fa; --pine-soft:#b9d3db;
+  --sun:#f2b632; --cloud:#566a73; --snow:#6fa2e0; --rain:#a98ad6; --warn:#ff9a7d;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:680px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;line-height:1.15;margin:0;letter-spacing:-.01em}
+.stand{color:var(--mute);font-size:.875rem;margin:4px 0 16px}
+button,a.btn{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+.days{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:3px 16px 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 100px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 10px}
+.day b{display:block;white-space:nowrap;font-size:.875rem}
+.day span{display:block;font-size:.8125rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day strong{display:block;font-size:1.375rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.day[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:var(--on-pine)}
+.day[aria-pressed=true] span{color:var(--pine-soft)}
+
+.hero{background:var(--pine);color:var(--on-pine);border-radius:14px;padding:18px 18px 16px;margin-bottom:20px}
+.hero p{margin:0}
+.hero .lead{color:var(--pine-soft);font-size:.9375rem}
+.hero h2{font-size:2rem;line-height:1.1;margin:2px 0 4px;letter-spacing:-.02em}
+.hero .why{margin:10px 0 6px}
+.hero .hint{color:var(--pine-soft);font-size:.9375rem}
+.btn{display:inline-block;margin-top:14px;background:var(--on-pine);color:#12384a;text-decoration:none;font-weight:600;border:0;border-radius:9px;padding:11px 16px}
+
+h3.sec{font-size:1rem;margin:0 0 8px}
+.area{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.area header{display:flex;align-items:baseline;gap:10px}
+.area h4{margin:0;font-size:1.125rem;flex:1}
+.score{font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.score small{font-weight:500;font-size:.8125rem;color:var(--mute)}
+.sub{margin:2px 0 0;color:var(--mute);font-size:.875rem}
+.more{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px;font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:10px 0 2px}
+.strip i{height:14px;border-radius:3px;background:var(--cloud)}
+.strip i.sun{background:var(--sun)} .strip i.snow{background:var(--snow)} .strip i.rain{background:var(--rain)}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:.75rem;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin:10px 0 0}
+dt{color:var(--mute);font-size:.8125rem} dd{margin:0;font-weight:600;font-size:.9375rem;font-variant-numeric:tabular-nums}
+.alert{color:var(--warn);font-weight:600;font-size:.9375rem;margin:10px 0 0}
+.links{margin:10px 0 0;font-size:.9375rem}
+.links a{color:inherit;margin-right:16px;display:inline-block;padding:4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8125rem;color:var(--mute);margin:0 0 10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.far{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.far input{accent-color:var(--pine);width:18px;height:18px;margin:0}
+.pick label{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.pick input{accent-color:var(--pine);width:18px;height:18px;margin:0}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+summary{font-weight:700;cursor:pointer}
+details p,details li{color:var(--mute);font-size:.9375rem} details ul{padding-left:20px}
+footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inherit}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.msg p{margin:0 0 10px} .msg .btn{background:var(--pine);color:var(--on-pine);margin:0}
+@media (max-width:350px){dl{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Wo fahren wir Ski?</h1>
+  <p class="stand" id="stand" role="status">Wetterdaten werden geladen …</p>
+  <div id="app"></div>
+  <fieldset id="pickbox" hidden><legend>Welche Gebiete kommen infrage?</legend><label class="far"><input type="checkbox" id="weit"> Auch weiter entfernte Gebiete (ab ca. 2 h 25 Fahrt)</label><div class="pick" id="pick"></div></fieldset>
+  <details>
+    <summary>So wird bewertet</summary>
+    <p>Jedes Gebiet bekommt je Tag 0 bis 100 Punkte. Gerechnet wird mit den Stunden von 9 bis 16 Uhr.</p>
+    <ul>
+      <li>Sonne: bis 32 Punkte, volle Punktzahl ab 6 Stunden</li>
+      <li>Wenig Niederschlag: bis 22 Punkte, null ab 6 mm</li>
+      <li>Wenig Wind am Berg: bis 18 Punkte, null ab Böen von 80 km/h</li>
+      <li>Temperatur am Berg: bis 9 Punkte, ideal sind −10 bis −1 °C</li>
+      <li>Neuschnee der letzten 48 Stunden: bis 9 Punkte</li>
+      <li>Größe des Skigebiets: bis 10 Punkte, volle Punktzahl ab 150 Pistenkilometern</li>
+      <li>Regen auf halber Höhe: bis 20 Punkte Abzug</li>
+    </ul>
+    <p>Schneehöhe, offene Lifte, Fahrzeit und Andrang fließen nicht ein. Die Fahrzeiten sind Mittelwerte für samstags um 7 Uhr ab unserem Startort, bei Stau oder Schnee dauert es länger. Dabei sind nur Gebiete ab 14 Pistenkilometern, die nicht überwiegend blaue Pisten haben. Die Schneefallgrenze ist geschätzt: Nullgradgrenze minus 300 m. Ab dem vierten Tag ist die Prognose nur ein Trend.</p>
+  </details>
+  <footer>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>), Bewertung selbst berechnet. Private, nicht kommerzielle Seite. Vor der Abfahrt Liftstatus und Lawinenlage prüfen.</footer>
+</main>
+
+<script id="core">
+/* Neues Gebiet: eine Zeile ergänzen. berg/tal in Metern, km = Pistenkilometer, min = Fahrzeit in Minuten, bf = Name in der Bergfex-Adresse. */
+const AREAS = [
+  {id:'soell',   name:'SkiWelt / Söll',      lat:47.467, lon:12.204, berg:1829, tal:703,  km:275, min:105, bf:'soell'},
+  {id:'kitz',    name:'Kitzbühel',           lat:47.420, lon:12.360, berg:2000, tal:800,  km:188, min:125, bf:'kitzbuehel-kirchberg'},
+  {id:'wild',    name:'Alpbachtal Wildschönau',lat:47.395,lon:11.990,berg:2025, tal:650,  km:98,  min:120, bf:'wildschoenau'},
+  {id:'hochz',   name:'Hochzillertal',       lat:47.275, lon:11.820, berg:2500, tal:600,  km:89,  min:125, bf:'hochzillertal'},
+  {id:'steinpl', name:'Steinplatte',         lat:47.604, lon:12.583, berg:1900, tal:1100, km:42,  min:120, bf:'waidring-steinplatte'},
+  {id:'stjoh',   name:'St. Johann in Tirol', lat:47.500, lon:12.420, berg:1604, tal:670,  km:40,  min:120, bf:'stjohann-tirol'},
+  {id:'garm',    name:'Garmisch-Classic',    lat:47.445, lon:11.060, berg:2050, tal:740,  km:40,  min:130, bf:'garmisch-partenkirchen'},
+  {id:'sudel',   name:'Sudelfeld',           lat:47.675, lon:12.055, berg:1563, tal:850,  km:32,  min:95,  bf:'sudelfeld-bayrischzell'},
+  {id:'braun',   name:'Brauneck',            lat:47.664, lon:11.525, berg:1712, tal:700,  km:31,  min:100, bf:'brauneck-lenggries'},
+  {id:'christ',  name:'Christlum',           lat:47.490, lon:11.665, berg:1800, tal:950,  km:27,  min:125, bf:'christlum'},
+  {id:'koess',   name:'Hochkössen',          lat:47.635, lon:12.420, berg:1700, tal:600,  km:22,  min:105, bf:'koessen'},
+  {id:'spielj',  name:'Spieljoch',           lat:47.330, lon:11.800, berg:2100, tal:650,  km:21,  min:125, bf:'fuegen-spieljoch'},
+  {id:'spitz',   name:'Spitzingsee',         lat:47.655, lon:11.870, berg:1580, tal:1000, km:14,  min:100, bf:'spitzingsee-tegernsee'},
+  {id:'hochf',   name:'Hochfügen',           lat:47.262, lon:11.825, berg:2500, tal:1500, km:89,  min:145, bf:'hochfuegen', weit:1},
+  {id:'flachau', name:'Flachau',             lat:47.327, lon:13.349, berg:2000, tal:950,  km:210, min:145, bf:'flachau', weit:1},
+  {id:'saalb',   name:'Saalbach',            lat:47.375, lon:12.630, berg:2096, tal:840,  km:270, min:160, bf:'saalbach-hinterglemm-leogang', weit:1},
+  {id:'pitztal', name:'Pitztaler Gletscher', lat:46.913, lon:10.861, berg:3440, tal:1640, km:null,min:215, bf:'pitztalergletscher', weit:1}
+];
+const VARS = ['temperature_2m','precipitation','snowfall','sunshine_duration','wind_gusts_10m','freezing_level_height'];
+/* Werte gelten jeweils für die Stunde davor: 10:00 bis 16:00 deckt 9 bis 16 Uhr ab. */
+const HOURS = [10,11,12,13,14,15,16];
+
+function apiUrl(){
+  const p = AREAS.map(a=>[a.lat,a.lon,a.berg]).concat(AREAS.map(a=>[a.lat,a.lon,a.tal]));
+  return 'https://api.open-meteo.com/v1/forecast?latitude='+p.map(x=>x[0])+'&longitude='+p.map(x=>x[1])+
+    '&elevation='+p.map(x=>x[2])+'&hourly='+VARS+'&timezone=Europe%2FVienna&past_days=2&forecast_days=8';
+}
+const sum = a => a.reduce((x,y)=>x+(y||0),0);
+const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
+const avg = a => sum(a)/a.length;
+
+function rate(area, berg, tal, day){
+  const t = berg.hourly.time, i0 = t.indexOf(day+'T10:00');
+  if(i0 < 0) return null;
+  const at = (src,v,h) => src.hourly[v][i0 + h - 10];
+  const get = (src,v) => HOURS.map(h=>at(src,v,h));
+  const temp = get(berg,'temperature_2m'), rainmm = get(berg,'precipitation'),
+        gust = get(berg,'wind_gusts_10m'), sunS = get(berg,'sunshine_duration');
+  if([temp,rainmm,gust,sunS].some(a=>a.some(x=>x===null||x===undefined))) return null;
+  const line = get(berg,'freezing_level_height').map(x=>x===null||x===undefined?null:Math.max(0,x-300));
+  const mid = (area.berg+area.tal)/2;
+  const sun = sum(sunS)/3600, mm = sum(rainmm), g = Math.max(...gust), tm = avg(temp);
+  const fresh48 = sum(berg.hourly.snowfall.slice(Math.max(0,i0-48),i0));
+  const freshDay = sum(get(berg,'snowfall'));
+  const wet = sum(rainmm.map((p,k)=> line[k]!==null && line[k]>mid ? p : 0));
+  let s = 32*clamp(sun/6,0,1) + 22*(1-clamp(mm/6,0,1)) + 18*(1-clamp((g-35)/45,0,1));
+  s += 9*(tm>-1 ? 1-clamp((tm+1)/6,0,1) : tm<-10 ? 1-clamp((-10-tm)/12,0,1) : 1);
+  s += 9*clamp(fresh48/15,0,1) - Math.min(20,wet*8);
+  s += 10*clamp(Math.log((area.km||40)/10)/Math.log(15),0,1);
+  const strip = HOURS.map((h,k)=> rainmm[k]>=0.2 ? (line[k]!==null && line[k]>mid ? 'rain':'snow') : sunS[k]>=1500 ? 'sun':'cloud');
+  const first = strip.findIndex(x=>x==='snow'||x==='rain');
+  const talT = HOURS.map(h=>at(tal,'temperature_2m',h));
+  return {area, score:Math.round(clamp(s,0,100)), sun, mm, gust:g, t0:temp[0], t1:temp[6], tal:Math.max(...talT),
+    fresh48, freshDay, line0:line[0], line1:line[6], wet, strip,
+    from:first<0?null:HOURS[first]-1, kind:first<0?null:strip[first]};
+}
+function rankDay(data, day, off){
+  const n = AREAS.length;
+  return AREAS.map((a,i)=> off.includes(a.id) ? null : rate(a,data[i],data[i+n],day)).filter(Boolean).sort((a,b)=>b.score-a.score);
+}
+const fahrt = m => Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+const info = a => 'Fahrt ca. '+fahrt(a.min)+(a.km?', '+a.km+' km Pisten':'');
+const label = s => s>=75?'sehr gut':s>=60?'gut':s>=45?'geht':'schwach';
+const num = (x,d=0) => x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0}).replace('-','−');
+const deg = x => num(Math.round(x)||0);
+const m50 = x => num(Math.round(x/50)*50);
+const cm = x => x<0.5?'keiner':num(Math.round(x))+' cm';
+function lineText(r){
+  if(r.line0===null||r.line1===null) return 'unbekannt';
+  const a=m50(r.line0), b=m50(r.line1);
+  return a===b ? a+' m' : a+' → '+b+' m';
+}
+function reasons(r, all){
+  const o = all.filter(x=>x!==r), out=[];
+  const best = (f,min) => !o.length || o.every(x=>f(r)-f(x)>=min);
+  const tag=(on,t)=>o.length&&on?' ('+t+')':'';
+  out.push(num(r.sun,1)+' h Sonne'+tag(best(x=>x.sun,0.4),'am meisten'));
+  out.push(r.mm<0.3 ? 'trocken' : num(r.mm,1)+' mm Niederschlag'+tag(best(x=>-x.mm,0.3),'am wenigsten'));
+  out.push('Böen bis '+num(r.gust)+' km/h'+tag(best(x=>-x.gust,4),'am ruhigsten'));
+  return out.join(', ')+'.';
+}
+function hint(r){
+  if(r.from===null) return 'Zwischen 9 und 16 Uhr kein nennenswerter Niederschlag.';
+  const w = r.kind==='rain'?'Regen':'Schneefall';
+  return r.from<=9 ? w+' schon am Vormittag.' : 'Ab ca. '+r.from+' Uhr '+w+', also früh los.';
+}
+function warn(r){
+  const w=[];
+  if(r.gust>=65) w.push('Sturmböen bis '+num(r.gust)+' km/h, Lifte können stehen.');
+  if(r.wet>=0.3) w.push('Regen bis auf halbe Höhe möglich.');
+  return w.join(' ');
+}
+function shareText(day, list, url){
+  const d = new Date(day+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'numeric'});
+  const b = list[0], L=['*Skifahren am '+d+'*'];
+  L.push(b.score<45?'Eher kein guter Skitag. Am ehesten '+b.area.name+'.':'Empfehlung: '+b.area.name+' ('+b.score+'/100)');
+  L.push(info(b.area)+'.', reasons(b,list), hint(b), 'Schneefallgrenze ca. '+lineText(b), '');
+  list.slice(1,4).forEach((r,i)=>L.push((i+2)+'. '+r.area.name+' ('+r.score+'): '+fahrt(r.area.min)+' Fahrt, '+num(r.sun,1)+' h Sonne, '+num(r.mm,1)+' mm, Böen '+num(r.gust)+' km/h'));
+  if(url) L.push('', url);
+  return L.join('\n');
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let data=null, day=null, aus=store.get('ski-aus')||[], weit=store.get('ski-weit')===true, alle=false, off=[];
+if(!Array.isArray(aus)) aus=[];
+function setOff(){off=AREAS.filter(a=>aus.includes(a.id)||(a.weit&&!weit)).map(a=>a.id)}
+setOff();
+
+/* Datum und Uhrzeit in Österreich, unabhängig von der Zeitzone des Geräts */
+function now(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return {date:p.year+'-'+p.month+'-'+p.day,hour:+p.hour};
+}
+function dayList(){
+  const n=now(), all=[...new Set(data[0].hourly.time.map(t=>t.slice(0,10)))];
+  return all.filter(d=>d>n.date||(d===n.date&&n.hour<14)).slice(0,7);
+}
+function dayName(d,long){
+  const n=now().date, diff=Math.round((Date.parse(d)-Date.parse(n))/864e5);
+  if(diff===0) return 'Heute'; if(diff===1) return 'Morgen';
+  return new Date(d+'T12:00').toLocaleDateString('de-DE',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
+}
+function render(){
+  const days=dayList(), app=$('app');
+  if(!days.length){app.innerHTML='';return fail('Die gespeicherten Daten sind zu alt.');}
+  if(!days.includes(day)) day = days[0]===now().date && now().hour>=10 && days[1] ? days[1] : days[0];
+  const list=rankDay(data,day,off);
+  let h='<div class="days" role="group" aria-label="Tag wählen">'+days.map(d=>{
+    const b=rankDay(data,d,off)[0];
+    return '<button class="day" data-d="'+d+'" aria-pressed="'+(d===day)+'"><b>'+esc(dayName(d))+'</b><strong>'+(b?b.score:'–')+'</strong><span>'+(b?esc(b.area.name):'keine Daten')+'</span></button>';
+  }).join('')+'</div>';
+  if(!list.length) h+='<div class="msg"><p>'+(off.length===AREAS.length?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
+  else{
+    const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
+    const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
+    h+='<section class="hero"><p class="lead">'+esc(dayName(day,true))+(b.score<45?': eher kein guter Skitag, am ehesten':': Empfehlung')+'</p><h2>'+esc(b.area.name)+'</h2><p class="lead">'+esc(info(b.area))+'</p>'+
+      '<p class="why">'+esc(reasons(b,list))+'</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
+      '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:''))+'">In WhatsApp teilen</a></section>';
+    h+='<h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
+    const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
+    h+=(alle?list:list.slice(0,5)).map(r=>{
+      const w=warn(r);
+      return '<article class="area"><header><h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' <small>'+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
+      '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map(x=>'<i class="'+x+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true"><span>9 Uhr</span><span>16 Uhr</span></div>'+
+      '<dl><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
+      '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
+      '<div style="grid-column:1/-1"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div></dl>'+(w?'<p class="alert">'+esc(w)+'</p>':'')+
+      '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Schneehöhe und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Bergfex-Wetter</a></p></article>';
+    }).join('')+(!alle&&list.length>5?'<button class="more" id="more">Alle '+list.length+' Gebiete zeigen</button>':'');
+  }
+  const x=document.querySelector('.days'), sx=x?x.scrollLeft:0;
+  app.innerHTML=h; document.querySelector('.days').scrollLeft=sx;
+  app.querySelectorAll('.day').forEach(b=>b.onclick=()=>{day=b.dataset.d;render();app.querySelector('.day[aria-pressed=true]').focus({preventScroll:true})});
+  if($('more')) $('more').onclick=()=>{alle=true;const n=app.querySelectorAll('.area').length;render();const x=app.querySelectorAll('.area h4')[n];x.tabIndex=-1;x.focus({preventScroll:true})};
+  $('pickbox').hidden=false;
+}
+function drawPick(){$('pick').innerHTML=AREAS.filter(a=>weit||!a.weit).map(a=>'<label><input type="checkbox" value="'+a.id+'"'+(aus.includes(a.id)?'':' checked')+'>'+esc(a.name)+'</label>').join('')}
+drawPick(); $('weit').checked=weit;
+$('weit').onchange=()=>{weit=$('weit').checked;store.set('ski-weit',weit);setOff();drawPick();if(data)render()};
+$('pick').onchange=e=>{const id=e.target.value;aus=e.target.checked?aus.filter(x=>x!==id):[...aus,id];store.set('ski-aus',aus);setOff();if(data)render()};
+
+function stand(ts,old){$('stand').textContent=(old?'Keine Verbindung zum Wetterdienst. Letzter Stand: ':'Wetterdaten abgerufen: ')+new Date(ts).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr'}
+function fail(t){$('stand').textContent='Keine aktuellen Wetterdaten';$('app').innerHTML='<div class="msg"><p>'+esc(t)+' Prüfe deine Verbindung und versuche es noch einmal.</p><button class="btn" onclick="load(true)">Neu laden</button></div>'}
+async function load(force){
+  const c=store.get('ski-daten'), key=AREAS.map(a=>a.id).join(), ok=c&&c.key===key&&Array.isArray(c.data);
+  if(ok&&!force&&Date.now()-c.ts<36e5){data=c.data;stand(c.ts);return render()}
+  $('stand').textContent='Wetterdaten werden geladen …';
+  try{
+    const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),20000);
+    const r=await fetch(apiUrl(),{signal:ctl.signal});
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json(); clearTimeout(to);
+    if(!Array.isArray(j)||j.length!==AREAS.length*2) throw new Error('Format');
+    data=j; const ts=Date.now(); store.set('ski-daten',{ts,key,data}); stand(ts); render();
+  }catch(e){
+    if(ok&&Date.now()-c.ts<864e5){data=c.data;stand(c.ts,true);render()} else fail('Der Wetterdienst antwortet gerade nicht.');
+  }
+}
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)load()});
+</script>
+</body>
+</html>
