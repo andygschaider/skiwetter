@@ -77,16 +77,17 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #startname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #weite{flex:1 1 0;min-width:0;padding:6px 10px 0;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:.8125rem;line-height:1.3;white-space:nowrap}
 #weite b{font-variant-numeric:tabular-nums}#weitzahl{color:var(--mute);font-variant-numeric:tabular-nums}
+#weite:has(#weit:focus-visible){outline:3px solid var(--sun);outline-offset:1px}#weit:focus-visible{outline:0}
 #weit{flex:0 0 100%;width:100%;min-width:0;height:28px;margin:0;accent-color:var(--pine)}
 #suchbox{flex:1.35 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:0 0 0 10px}#suchbox:focus-within{outline:3px solid var(--sun);outline-offset:1px}
 #suchbox>svg{color:var(--mute)}
 #suche{flex:1;min-width:0;width:0;height:100%;font:inherit;font-size:1rem;color:inherit;background:none;border:0;padding:0 8px 0 0;outline:0;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
-#suche::-webkit-search-cancel-button{display:none}#suche::placeholder{color:var(--mute);opacity:1;font-size:.875rem}
+#suche::-webkit-search-cancel-button{display:none}
+#suchbox{position:relative}.ghost{position:absolute;left:44px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:.9375rem;line-height:1.25;pointer-events:none;display:none}#suche:placeholder-shown+.ghost{display:block}
 #suchweg{flex:none;width:40px;height:100%;border:0;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center}#suchweg[hidden]{display:none}
 #startbox h2{font-size:1rem;margin:0}
-@media(max-width:559px){#weite .lang,#weitzahl{display:none}#leiste{gap:6px}#startknopf{width:52px}#suchbox{flex-grow:1.4;gap:5px;padding-left:8px}#suchbox>svg{width:18px;height:18px}#suche{padding-right:2px}#suche::placeholder{font-size:.8125rem}}
-@media(max-width:345px){#suche::placeholder{font-size:.71875rem}}
-@media(min-width:560px){#startknopf{flex-direction:row;width:auto;max-width:170px;padding:0 14px;gap:8px;font-size:.9375rem}#weite{padding:6px 14px 0}#suchbox{padding-left:14px}#suche::placeholder{font-size:.9375rem}}
+@media(max-width:559px){#weite .lang,#weitzahl{display:none}#leiste{gap:6px}#startknopf{width:52px}#suchbox{flex-grow:1.1;gap:6px}#suche{padding-right:2px}.ghost{left:36px;font-size:.8125rem}.ghost span{display:block}}
+@media(min-width:560px){#startknopf{flex-direction:row;width:auto;max-width:170px;padding:0 14px;gap:8px;font-size:.9375rem}#weite{padding:6px 14px 0}#suchbox{padding-left:14px}}
 .platz{margin:2px 0 0;font-size:.875rem;color:var(--mute)}
 #startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
 .ebenen{display:flex;gap:6px;margin:0 0 10px}
@@ -139,7 +140,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
   <div id="leiste" hidden>
     <button id="startknopf" type="button" aria-expanded="false" aria-controls="startbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="startname"></span></button>
     <div id="weite"><label for="weit"><span class="lang">Fahrzeit </span>bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
-    <div id="suchbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="suche" type="search" aria-label="Skigebiet suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Skigebiet suchen"><button id="suchweg" type="button" aria-label="Suche löschen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="suchbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="suche" type="search" aria-label="Skigebiet suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder=" "><span class="ghost" aria-hidden="true">Skigebiet <span>suchen</span></span><button id="suchweg" type="button" aria-label="Suche löschen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   </div>
   <section id="startbox" aria-labelledby="startvor" hidden><h2 id="startvor">Von wo fährst du los?</h2>
     <p id="startwarum">Dann siehst du die besten Skigebiete in deiner Reichweite und wann du losfahren musst.</p>
