@@ -72,7 +72,9 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #leiste{display:flex;gap:8px;margin:0 0 14px;scroll-margin-top:10px}#leiste[hidden],#startbox[hidden]{display:none}
 #leiste>*{height:54px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink)}
 #leiste svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#startknopf{flex:none;width:58px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.6875rem;font-weight:600}
+#weitknopf{display:none}
+#startknopf,#weitknopf{flex:none;width:58px;padding:0 4px;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.6875rem;font-weight:600;white-space:nowrap}
+#startknopf{display:flex}
 #startknopf[aria-expanded=true]{background:var(--pine);border-color:var(--pine);color:var(--on-pine)}
 #startname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #weite{flex:1 1 0;min-width:0;padding:6px 10px 0;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:.8125rem;line-height:1.3;white-space:nowrap}
@@ -86,7 +88,7 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #suchbox{position:relative}.ghost{position:absolute;left:44px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:.9375rem;line-height:1.25;pointer-events:none;display:none}#suche:placeholder-shown+.ghost{display:block}
 #suchweg{flex:none;width:40px;height:100%;border:0;background:none;color:inherit;padding:0;display:flex;align-items:center;justify-content:center}#suchweg[hidden]{display:none}
 #startbox h2{font-size:1rem;margin:0}
-@media(max-width:559px){#weite .lang,#weitzahl{display:none}#leiste{gap:6px}#startknopf{width:52px}#suchbox{flex-grow:1.1;gap:6px}#suche{padding-right:2px}.ghost{left:36px;font-size:.8125rem}.ghost span{display:block}}
+@media(max-width:559px){#weite .lang,#weitzahl{display:none}#leiste{gap:6px}#startknopf,#weitknopf{width:52px}#suchbox{flex:0 0 108px;gap:6px}#leiste.sucht #suchbox{flex:1 1 0}#leiste.sucht #weite{display:none}#leiste.sucht #weitknopf{display:flex}#leiste:not(.sucht) #suchweg{display:none}#suche{padding-right:2px}.ghost{left:36px;font-size:.8125rem}.ghost span{display:block}}
 @media(min-width:560px){#startknopf{flex-direction:row;width:auto;max-width:170px;padding:0 14px;gap:8px;font-size:.9375rem}#weite{padding:6px 14px 0}#suchbox{padding-left:14px}}
 .platz{margin:2px 0 0;font-size:.875rem;color:var(--mute)}
 #startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
@@ -139,6 +141,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
   <p class="stand" id="stand" role="status">Wetterdaten werden geladen …</p>
   <div id="leiste" hidden>
     <button id="startknopf" type="button" aria-expanded="false" aria-controls="startbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="startname"></span></button>
+    <button id="weitknopf" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></svg><span></span></button>
     <div id="weite"><label for="weit"><span class="lang">Fahrzeit </span>bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
     <div id="suchbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="suche" type="search" aria-label="Skigebiet suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder=" "><span class="ghost" aria-hidden="true">Skigebiet <span>suchen</span></span><button id="suchweg" type="button" aria-label="Suche löschen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   </div>
@@ -653,9 +656,14 @@ async function load(force){
 let gewaehlt=false;
 /* Regler: beim Ziehen laufen nur Beschriftung und Anzahl mit, gerechnet wird beim Loslassen */
 {const v=store.get('ski-weit'); if(v>=60&&v<=240) maxFahrt=v}
-function zeigeWeite(){$('weit').value=maxFahrt; $('weitwert').textContent=fahrt(maxFahrt); $('weit').setAttribute('aria-valuetext',fahrt(maxFahrt)); const n=AREAS.filter(dabei).length; $('weitzahl').textContent=n===1?'1 Gebiet':n+' Gebiete'}
+function zeigeWeite(){$('weit').value=maxFahrt; $('weitwert').textContent=$('weitknopf').lastElementChild.textContent=fahrt(maxFahrt); $('weitknopf').setAttribute('aria-label','Fahrzeit bis '+fahrt(maxFahrt)+', ändern'); $('weit').setAttribute('aria-valuetext',fahrt(maxFahrt)); const n=AREAS.filter(dabei).length; $('weitzahl').textContent=n===1?'1 Gebiet':n+' Gebiete'}
 function sucheNeu(){const neu=$('suche').value.trim(), start=!suche&&neu; suche=neu; $('suchweg').hidden=!$('suche').value; if(data) render(); if(start) $('leiste').scrollIntoView({block:'start'})}
 $('suche').oninput=sucheNeu;
+/* Schmale Displays: beim Suchen schrumpft der Regler zum Knopf, ein Tipp darauf holt ihn zurück */
+const breit=x=>$('leiste').classList.toggle('sucht',x);
+$('suche').onfocus=()=>breit(true);
+$('suche').onblur=()=>{if(!$('suche').value) breit(false)};
+$('weitknopf').onclick=()=>{breit(false); $('weit').focus({preventScroll:true})};
 $('suche').onkeydown=e=>{if(e.key==='Enter') $('suche').blur(); if(e.key==='Escape'){$('suche').value='';sucheNeu()}};
 $('suchweg').onclick=()=>{$('suche').value='';sucheNeu();$('suche').focus()};
 $('weit').oninput=()=>{maxFahrt=+$('weit').value; zeigeWeite()};
