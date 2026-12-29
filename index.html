@@ -71,6 +71,11 @@ h3.sec{font-size:1rem;margin:0 0 8px}
 #startbox p{margin:12px 0 0;font-size:.8125rem}.zurueck{background:none;border:0;padding:12px 0 0;color:inherit;text-decoration:underline;font-size:.875rem}
 #weite{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 4px;font-size:.9375rem}
 #weite[hidden]{display:none}#weite b{font-variant-numeric:tabular-nums}#weitzahl{color:var(--mute);font-size:.875rem;font-variant-numeric:tabular-nums}#weit{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--pine)}
+#suchbox{margin:0 0 14px;scroll-margin-top:10px}#suchbox label{display:block;font-weight:600;font-size:.9375rem;margin-bottom:6px}#suchbox div{display:flex;gap:8px}
+#suche{flex:1;min-width:0;font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;-webkit-appearance:none;appearance:none}
+#suche::-webkit-search-cancel-button{display:none}#suche::placeholder{color:var(--mute);opacity:1}
+#suchweg{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:0 14px;font-size:.9375rem;font-weight:600}#suchweg[hidden]{display:none}
+.platz{margin:2px 0 0;font-size:.875rem;color:var(--mute)}
 #startinfo{margin:0 0 14px}#startinfo:empty{display:none}#startbox .btn:disabled{opacity:.6}
 .ebenen{display:flex;gap:6px;margin:0 0 10px}
 .ebenen button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:10px 6px;font-size:.9375rem;font-weight:600}
@@ -127,6 +132,7 @@ footer{margin-top:22px;color:var(--mute);font-size:.8125rem} footer a{color:inhe
     <p>Dein Standort geht auf etwa 1 km gerundet an den Routendienst von OpenStreetMap. Die App merkt sich nur die Fahrzeiten, und nur auf diesem Gerät.</p>
   </details>
   <div id="weite" hidden><label for="weit">Fahrzeit bis <b id="weitwert"></b></label><span id="weitzahl"></span><input type="range" id="weit" min="60" max="240" step="15" value="150"></div>
+  <div id="suchbox" role="search" hidden><label for="suche">Skigebiet suchen</label><div><input id="suche" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="z. B. Saalbach oder Zillertal"><button id="suchweg" type="button" hidden>Löschen</button></div></div>
   <p id="startinfo" class="quelle" role="status"></p>
   <div id="app"></div>
   <section id="kartebox" hidden>
@@ -368,7 +374,7 @@ function shareText(day, list, url, dn){
 const $ = id => document.getElementById(id);
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let data=null, day=null, stat=null, lawine={}, off=store.get('ski-aus')||[], alle=false;
+let data=null, day=null, stat=null, lawine={}, off=store.get('ski-aus')||[], alle=false, suche='';
 if(!Array.isArray(off)) off=[];
 
 /* Schneedecke: Messstation, sonst Wettermodell */
@@ -393,17 +399,48 @@ function dayName(d,long){
   if(diff===0) return 'Heute'; if(diff===1) return 'Morgen';
   return new Date(d+'T12:00').toLocaleDateString('de-DE',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
 }
+function kaertchen(r,nr,platz){
+  const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
+      const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
+      return '<article class="area"><header>'+(nr<5?'<span class="nr '+stufeFarbe(r.score)+'">'+(nr+1)+'</span>':'')+'<h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+(platz?'<p class="platz">'+esc(platz)+'</p>':'')+
+      '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
+      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!d.gut?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3&&d.gut?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
+      '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
+      '<div class="w2"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div><div><dt>Schneedecke</dt><dd>'+(sn?(sn.q[1]==='e'&&sn.q[2]==='s'?'ca. ':'')+num(sn.cm)+' cm':'unbekannt')+'</dd></div></dl>'+(sn?'<p class="quelle">Schneedecke aktuell '+esc(sn.q)+'</p>':'')+(w?'<p class="alert">'+esc(w)+'</p>':'')+
+      '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Wetter Berg und Tal (Bergfex)</a><a target="_blank" rel="noopener" href="'+lwLink(r.area)+'">Lawinenbericht</a></p></article>';
+}
+/* Suche: findet auch Orte und Täler, die nicht im Namen stehen, und Gebiete außerhalb der eingestellten Fahrzeit */
+const AUCH={soell:'Ellmau Scheffau Going Brixen im Thale Hopfgarten Itter Westendorf Wilder Kaiser Hohe Salve',kitz:'Kirchberg Hahnenkamm KitzSki',wild:'Auffach Niederau Reith Skijuwel',hochz:'Kaltenbach',arena:'Zell am Ziller Gerlos Königsleiten',steinpl:'Waidring Winklmoosalm Reit im Winkl',garm:'Garmisch-Partenkirchen Hausberg Kreuzeck Alpspitze',sudel:'Bayrischzell',braun:'Lenggries',christ:'Achenkirch Achensee',koess:'Kössen Unterberghorn',spielj:'Fügen Zillertal',spitz:'Schliersee Stümpfling',buchen:'Pillersee St. Jakob St. Ulrich',hochf:'Fügen Zillertal',hochkoe:'Maria Alm Dienten Mühlbach',dachst:'Rußbach Gosau Annaberg',glung:'Tulfes Innsbruck',zugsp:'Garmisch-Partenkirchen Grainau',mayrh:'Penken Ahorn Zillertal',flachau:'Wagrain St. Johann im Pongau Alpendorf',shuttle:'Kleinarl',patsch:'Igls Innsbruck',gross:'Großarl',schmit:'Zell am See',saalb:'Hinterglemm Leogang Skicircus',pitztal:'St. Leonhard',ehrw:'Ehrwald',oetz:'Ötztal',stub:'Stubaital Neustift',lizum:'Innsbruck',schlick:'Stubaital Fulpmes',bergal:'Wipptal Brenner',hzeig:'Jerzens Pitztal',soeld:'Ötztal',arlb:'Lech Zürs Stuben',hintx:'Tux Zillertal',wildk:'Neukirchen Bramberg',gast:'Bad Hofgastein Bad Gastein',katsch:'Lungau',zauch:'Altenmarkt',speier:'Mauterndorf Lungau',weiss:'Uttendorf Enzingerboden',fell:'Oberstdorf Kleinwalsertal',nebel:'Oberstdorf',oberj:'Bad Hindelang',ofter:'Hörnerdörfer',bolst:'Hörnerdörfer',schlad:'Planai Hochwurzen Hauser Kaibling Reiteralm',wendel:'Bayrischzell Osterhofen'};
+AUCH.hochz+=' Zillertal';
+/* zwei Schreibweisen: ö als oe und als o, damit Söll, Soell und Soll treffen */
+const glatt=t=>{const x=t.toLowerCase().replace(/ß/g,'ss').replace(/\bsankt\b/g,'st'), f=y=>' '+y.replace(/[^a-z0-9]+/g,' ').trim(); return [f(x.replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')),f(x.normalize('NFD').replace(/[\u0300-\u036f]/g,''))]};
+function treffer(a,q){
+  const n=glatt(a.name), o=glatt(AUCH[a.id]||''), w=glatt(q); let best=9;
+  [0,1].forEach(k=>{const t=w[k].trim().split(' '), alles=n[k]+o[k]; if(!t[0]) return;
+    best=Math.min(best, n[k].startsWith(w[k])?0 : t.every(x=>n[k].includes(' '+x))?1 : t.every(x=>alles.includes(' '+x))?2 : t.every(x=>x.length>2&&alles.includes(x))?3 : 9)});
+  return best;
+}
+function ergebnis(list){
+  const n=AREAS.length, f=AREAS.map((a,i)=>({a,i,t:treffer(a,suche)})).filter(x=>x.t<9).map(x=>({...x,r:startStd(x.a)>14?null:rate(x.a,data[x.i],data[x.i+n],day)})).sort((x,y)=>x.t-y.t||(y.r?y.r.score:-1)-(x.r?x.r.score:-1));
+  if(!f.length) return '<div class="msg" role="status"><p>„'+esc(suche)+'“ ist nicht dabei. Die App kennt '+n+' Gebiete in Bayern, Tirol, Salzburg und der Steiermark.</p></div>';
+  return '<h3 class="sec" role="status">'+(f.length===1?'1 Treffer':f.length+' Treffer')+' für '+esc(dayName(day,true).replace(/^(Heute|Morgen)/,x=>x.toLowerCase()))+'</h3>'+f.map(({a,r})=>{
+    if(!r) return '<article class="area"><header><h4>'+esc(a.name)+'</h4></header><p class="sub">'+(startStd(a)>14?'Fahrt ca. '+fahrt(a.min)+', zu weit für einen Tagesausflug.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></article>';
+    const p=list.findIndex(x=>x.area===a);
+    return kaertchen(r,p<0?99:p, p>=0?'Platz '+(p+1)+' von '+list.length:!dabei(a)?'Liegt über deiner eingestellten Fahrzeit von '+fahrt(maxFahrt)+'.':'Von dir abgewählt, darum nicht in der Empfehlung.');
+  }).join('');
+}
 function render(){
   const days=dayList(), app=$('app');
   if(!gewaehlt){app.innerHTML=''; $('liste').innerHTML=''; $('kartebox').hidden=$('pickbox').hidden=true; stopp(); return}
   if(!days.length){return fail('Die gespeicherten Daten sind zu alt.');}
   if(!days.includes(day)) day = days[0]===now().date && now().hour>=8 && days[1] ? days[1] : days[0];
   const list=rankDay(data,day,off);
-  let h='<p class="erkl"><b>Spaßfaktor</b>: Wie sehr lohnt sich der Skitag? 0 % heißt daheimbleiben, 100 % ist ein Traumtag.</p><div class="days" role="group" aria-label="Tag wählen">'+days.map(d=>{
+  let h=(suche?'':'<p class="erkl"><b>Spaßfaktor</b>: Wie sehr lohnt sich der Skitag? 0 % heißt daheimbleiben, 100 % ist ein Traumtag.</p>')+'<div class="days" role="group" aria-label="Tag wählen">'+days.map(d=>{
     const b=rankDay(data,d,off)[0];
     return '<button class="day" data-d="'+d+'" aria-pressed="'+(d===day)+'"><b>'+esc(dayName(d))+'</b><strong>'+(b?b.score+' %':'–')+'</strong><span>'+(b?esc(b.area.name):'keine Daten')+'</span></button>';
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="msg"><p>'+(!AREAS.some(dabei)?'In '+fahrt(maxFahrt)+' Fahrt ist kein Gebiet erreichbar.'+(maxFahrt<240?' Stell den Regler oben höher.':''):AREAS.filter(dabei).every(a=>off.includes(a.id))?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
+  if(suche) h+='<!--liste-->'+ergebnis(list);
+  else if(!list.length) h+='<div class="msg"><p>'+(!AREAS.some(dabei)?'In '+fahrt(maxFahrt)+' Fahrt ist kein Gebiet erreichbar.'+(maxFahrt<240?' Stell den Regler oben höher.':''):AREAS.filter(dabei).every(a=>off.includes(a.id))?'Wähle unten mindestens ein Gebiet aus.':'Für diesen Tag gibt es noch keine vollständigen Daten.')+'</p></div>';
   else{
     const b=list[0], close=list.slice(1).filter(r=>b.score-r.score<=4).slice(0,3).map(r=>r.area.name);
     const trend=days.indexOf(day)+(days[0]===now().date?0:1)>=4;
@@ -411,19 +448,10 @@ function render(){
       '<p class="why">'+esc(reasons(b,list))+' Schnee '+esc(schneeText(b))+'.</p><p class="why"><b>'+esc(dn(b).kurz)+'</b>: '+esc(dn(b).grund)+'. '+esc(dn(b).lw)+'.</p><p class="hint">'+esc(hint(b))+(close.length&&b.score>=45?' Praktisch gleichauf: '+esc(close.join(', '))+'.':'')+(trend?' Noch unsicher, nur ein Trend.':'')+'</p>'+
       '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(shareText(day,list,location.protocol==='https:'?location.origin+location.pathname:'',dn(b)))+'">In WhatsApp teilen</a></section>';
     h+='<!--liste--><h3 class="sec">Alle Gebiete im Vergleich</h3><p class="legend"><span><i style="background:var(--sun)"></i>Sonne</span><span><i style="background:var(--cloud)"></i>Wolken</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:var(--rain)"></i>Regen</span></p>';
-    const de={sun:'Sonne',cloud:'Wolken',snow:'Schnee',rain:'Regen'};
-    h+=(alle?list:list.slice(0,5)).map((r,nr)=>{
-      const w=warn(r), sn=schnee(r.area), d=dn(r), li=lwInfo(r.area);
-      return '<article class="area"><header>'+(nr<5?'<span class="nr '+stufeFarbe(r.score)+'">'+(nr+1)+'</span>':'')+'<h4>'+esc(r.area.name)+'</h4><span class="score">'+r.score+' % <small>Spaß, '+label(r.score)+'</small></span></header><p class="sub">'+esc(info(r.area))+'</p>'+
-      '<div class="strip" role="img" aria-label="'+r.strip.map((x,i)=>(8+i)+' bis '+(9+i)+' Uhr '+de[x]).join(', ')+'">'+r.strip.map((x,i)=>'<i class="'+x+(8+i<r.h0?' vor':'')+'"></i>').join('')+'</div><div class="ticks" aria-hidden="true">'+[8,...HOURS].map(x=>'<span>'+x+':00</span>').join('')+'</div>'+
-      '<dl><div class="w3"><dt>Schneezustand, geschätzt</dt><dd>'+esc(schneeText(r)[0].toUpperCase()+schneeText(r).slice(1))+'</dd></div><div class="w3"><dt>Piste oder daneben?</dt><dd class="'+(li&&li.n>=3&&!d.gut?'rot':'')+'">'+esc(d.kurz)+'</dd><p class="quelle">'+esc(d.grund[0].toUpperCase()+d.grund.slice(1))+'.<br><span class="'+(li&&li.n>=3&&d.gut?'rot':'')+'">'+esc(d.lw)+'</span></p></div><div><dt>Sonne</dt><dd>'+num(r.sun,1)+' h</dd></div><div><dt>Niederschlag</dt><dd>'+num(r.mm,1)+' mm</dd></div><div><dt>Böen am Berg</dt><dd>'+num(r.gust)+' km/h</dd></div>'+
-      '<div><dt>Berg</dt><dd>'+deg(r.t0)+' → '+deg(r.t1)+' °C</dd></div><div><dt>Tal, max.</dt><dd>'+deg(r.tal)+' °C</dd></div><div><dt>Neuschnee 48 h</dt><dd>'+cm(r.fresh48)+'</dd></div>'+
-      '<div class="w2"><dt>Schneefallgrenze, ca.</dt><dd>'+lineText(r)+'</dd></div><div><dt>Schneedecke</dt><dd>'+(sn?(sn.q[1]==='e'&&sn.q[2]==='s'?'ca. ':'')+num(sn.cm)+' cm':'unbekannt')+'</dd></div></dl>'+(sn?'<p class="quelle">Schneedecke aktuell '+esc(sn.q)+'</p>':'')+(w?'<p class="alert">'+esc(w)+'</p>':'')+
-      '<p class="links"><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/schneebericht/">Pistenschnee und Lifte</a><a target="_blank" rel="noopener" href="https://www.bergfex.at/'+r.area.bf+'/wetter/prognose/">Wetter Berg und Tal (Bergfex)</a><a target="_blank" rel="noopener" href="'+lwLink(r.area)+'">Lawinenbericht</a></p></article>';
-    }).join('')+(!alle&&list.length>5?'<button class="more" id="more">Alle '+list.length+' Gebiete zeigen</button>':'');
+    h+=(alle?list:list.slice(0,5)).map((r,nr)=>kaertchen(r,nr)).join('')+(!alle&&list.length>5?'<button class="more" id="more">Alle '+list.length+' Gebiete zeigen</button>':'');
   }
   const x=document.querySelector('.days'), sx=x?x.scrollLeft:0;
-  const [kopf,rest]=h.split('<!--liste-->'); app.innerHTML=kopf; $('liste').innerHTML=rest||''; zeigeKarte(list.slice(0,5)); document.querySelector('.days').scrollLeft=sx;
+  const [kopf,rest]=h.split('<!--liste-->'); app.innerHTML=kopf; $('liste').innerHTML=rest||''; zeigeKarte(suche?[]:list.slice(0,5)); document.querySelector('.days').scrollLeft=sx;
   app.querySelectorAll('.day').forEach(b=>b.onclick=()=>{day=b.dataset.d;render();app.querySelector('.day[aria-pressed=true]').focus({preventScroll:true})});
   if($('more')) $('more').onclick=()=>{alle=true;const n=$('liste').querySelectorAll('.area').length;render();const x=$('liste').querySelectorAll('.area h4')[n];x.tabIndex=-1;x.focus({preventScroll:true})};
   $('pickbox').hidden=false; $('pickn').textContent='Gebiete auswählen ('+AREAS.filter(a=>dabei(a)&&!off.includes(a.id)).length+' von '+AREAS.filter(dabei).length+')';
@@ -610,13 +638,17 @@ let gewaehlt=false;
 /* Regler: beim Ziehen laufen nur Beschriftung und Anzahl mit, gerechnet wird beim Loslassen */
 {const v=store.get('ski-weit'); if(v>=60&&v<=240) maxFahrt=v}
 function zeigeWeite(){$('weit').value=maxFahrt; $('weitwert').textContent=fahrt(maxFahrt); $('weit').setAttribute('aria-valuetext',fahrt(maxFahrt)); const n=AREAS.filter(dabei).length; $('weitzahl').textContent=n===1?'1 Gebiet':n+' Gebiete'}
+function sucheNeu(){const neu=$('suche').value.trim(), start=!suche&&neu; suche=neu; $('suchweg').hidden=!$('suche').value; if(data) render(); if(start) $('suchbox').scrollIntoView({block:'start'})}
+$('suche').oninput=sucheNeu;
+$('suche').onkeydown=e=>{if(e.key==='Enter') $('suche').blur(); if(e.key==='Escape'){$('suche').value='';sucheNeu()}};
+$('suchweg').onclick=()=>{$('suche').value='';sucheNeu();$('suche').focus()};
 $('weit').oninput=()=>{maxFahrt=+$('weit').value; zeigeWeite()};
 $('weit').onchange=()=>{store.set('ski-weit',maxFahrt); alle=false; zeigeWahl(); if(data) render()};
 const LUFT0=29, LUFT1=.82;   /* Minuten = 29 + 0,82 je km Luftlinie, angepasst an 198 Strecken aus Bayern, im Mittel 13 Minuten daneben */
 function setzeStart(s){
   const ok=s&&s.m&&AREAS.every(a=>s.m[a.id]>=0);
   gewaehlt=!!ok; AREAS.forEach(a=>{a.min=ok?s.m[a.id]:Infinity}); zeigeWahl(); zeigeWeite();
-  $('startvor').textContent=ok?'Losfahrzeiten ab ':'Von wo fährst du los?'; $('startname').textContent=ok?s.n:''; $('startwarum').hidden=!!ok; $('weite').hidden=!ok; $('startweg').hidden=!ok; $('startbox').open=!ok;
+  $('startvor').textContent=ok?'Losfahrzeiten ab ':'Von wo fährst du los?'; $('startname').textContent=ok?s.n:''; $('startwarum').hidden=!!ok; $('weite').hidden=$('suchbox').hidden=!ok; $('startweg').hidden=!ok; $('startbox').open=!ok;
   if(data) render();
 }
 const luft=(a,b,c,d)=>{const r=Math.PI/180, x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(x))};
